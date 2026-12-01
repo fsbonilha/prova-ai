@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple "P" mark inside the 66dp safe zone of a 108dp adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M42,32h14c8.3,0 15,6.7 15,15s-6.7,15 -15,15h-6v14h-8zM50,40v14h6c3.9,0 7,-3.1 7,-7s-3.1,-7 -7,-7z" />
+</vector>

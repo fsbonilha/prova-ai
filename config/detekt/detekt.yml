@@ -1,0 +1,16 @@
+# Overrides on top of detekt's default configuration (buildUponDefaultConfig = true).
+# Any reported issue fails the build (maxIssues: 0). Add an exception only in the
+# milestone that needs it, with the reason next to it.
+
+build:
+  maxIssues: 0
+
+naming:
+  FunctionNaming:
+    # Composable functions are PascalCase by convention.
+    ignoreAnnotated: ['Composable']
+
+style:
+  UnusedPrivateMember:
+    # @Preview functions are private and only used by tooling and screenshot tests.
+    ignoreAnnotated: ['Preview']

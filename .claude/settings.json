@@ -22,20 +22,40 @@
       "Edit(tryon/**)",
       "Edit(gradle/**)",
       "Edit(docs/**)",
-      "Edit(config/**)",
-      "Edit(*.gradle.kts)",
-      "Edit(gradle.properties)"
+      "Edit(*.gradle.kts)"
     ],
     "deny": [
       "Bash(git push *)",
       "Bash(git reset --hard*)",
       "Bash(git clean *)",
+      "Bash(git *--output*)",
       "Edit(.claude/**)",
-      "Edit(scripts/verify.sh)",
-      "Edit(CLAUDE.md)"
+      "Edit(CLAUDE.md)",
+      "Edit(scripts/**)",
+      "Edit(.github/**)",
+      "Edit(build-logic/**)",
+      "Edit(config/**)",
+      "Edit(settings.gradle.kts)",
+      "Edit(gradle.properties)",
+      "Edit(gradle/wrapper/**)",
+      "Edit(gradlew)",
+      "Edit(gradlew.bat)"
     ]
   },
   "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint_edited_file.sh\"",
+            "timeout": 300,
+            "statusMessage": "detekt on the edited module..."
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

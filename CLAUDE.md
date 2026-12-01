@@ -39,6 +39,32 @@ API that differs from the design, a decision only a human can make):
 - `docs/plan.md` updated. Design changes go into `docs/design.md` in the same commit,
   with the reason.
 
+## Guardrails (how the bar is protected)
+The human does not read the code. Quality comes from the gates and the `reviewer` agent,
+so treat them as the definition of correct, never as obstacles.
+- **Automatic checks:** after every `.kt` edit a hook runs detekt on that file's module
+  (`scripts/detekt-file.sh`); fix what it reports before moving on. Before you stop, a
+  hook runs `scripts/verify.sh` and blocks if it fails. CI runs the same script.
+- **Gate files are read-only for you:** `scripts/**`, `config/**` (detekt, lint),
+  `build-logic/**`, `settings.gradle.kts`, `gradle.properties`, the Gradle wrapper,
+  `.github/**`, `.claude/**` and this file. Don't change them by any route (shell,
+  `git`, generated files). If a gate seems wrong, write it in `docs/blockers.md`.
+- In module `build.gradle.kts` files, never turn off or loosen a check
+  (`ignoreFailures`, `abortOnError`, `warningsAsErrors = false`, baselines, disabled
+  tasks).
+- No `@Suppress`, `@SuppressLint` or `tools:ignore` unless a comment on the same line
+  says why. Fix the code instead where you can.
+- **Search before creating:** reuse existing types, errors and helpers; don't build a
+  parallel abstraction.
+- **Dependencies:** only libraries from the stack in design §4.1 or named by the
+  milestone. Anything else goes to `docs/blockers.md` first.
+- Never weaken, skip or delete a test to make it pass. Every new test must fail
+  without the code it covers.
+- Architectural choices not settled by `docs/design.md`: record them as an ADR in
+  `docs/decisions/` (copy `0000-template.md`).
+- When the human corrects something that slipped through, log it in
+  `docs/mistakes-log.md` together with the guardrail that now prevents it.
+
 ## Commands
 | Task | Command |
 |---|---|
