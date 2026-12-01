@@ -7,6 +7,11 @@ androidxHilt = "1.4.0"
 detekt = "1.23.8"
 # Kotlin version the detekt CLI was compiled against (detekt must run with it).
 detektKotlin = "2.0.21"
+kover = "0.9.11"
+pitest = "1.30.2"
+pitestGradle = "1.19.0"
+# Android fork of the PIT Gradle plugin (PIT itself does not support Android modules).
+pitestAndroidGradle = "0.3.0"
 composeBom = "2026.11.01"
 activityCompose = "1.13.0"
 coreKtx = "1.19.1"
@@ -38,6 +43,9 @@ compose-gradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-
 ksp-gradlePlugin = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
 hilt-gradlePlugin = { module = "com.google.dagger:hilt-android-gradle-plugin", version.ref = "hilt" }
 detekt-gradlePlugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin", version.ref = "detekt" }
+kover-gradlePlugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
+pitest-gradlePlugin = { module = "info.solidsoft.gradle.pitest:gradle-pitest-plugin", version.ref = "pitestGradle" }
+pitest-android-gradlePlugin = { module = "pl.droidsonroids.gradle:gradle-pitest-plugin", version.ref = "pitestAndroidGradle" }
 
 # AndroidX / Compose
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -100,6 +108,8 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+pitest = { id = "info.solidsoft.pitest", version.ref = "pitestGradle" }
 
 # Convention plugins (build-logic)
 prova-android-application = { id = "prova.android.application" }

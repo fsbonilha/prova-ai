@@ -102,10 +102,17 @@ class ProviderRouterTest {
 
     @Test
     fun registry_usableListsOnlyConfiguredProviders() = runTest {
-        val registry = ProviderRegistry(setOf(pixelApi, second, third), availability(setOf(SECOND)))
+        // Given out of order: Settings lists providers in a stable, sorted order.
+        val registry = ProviderRegistry(setOf(third, second, pixelApi), availability(setOf(SECOND)))
 
         assertThat(registry.all.map { it.id }).containsExactly(PIXELAPI, SECOND, THIRD).inOrder()
         assertThat(registry.usable()).containsExactly(second)
         assertThat(registry.find(THIRD)).isEqualTo(third)
+    }
+
+    @Test
+    fun defaultProvider_isPixelApi() {
+        // Design §5.2: PixelAPI is used when the user never picked a provider.
+        assertThat(ProviderRouter.DEFAULT_PROVIDER).isEqualTo(ProviderId("pixelapi"))
     }
 }

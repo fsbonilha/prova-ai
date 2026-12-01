@@ -73,6 +73,71 @@ class TryOnTypesTest {
     }
 
     @Test
+    fun capabilities_exposeWhatTheAdapterDeclared() {
+        val caps = ProviderCapabilities(
+            categories = setOf(GarmentCategory.TOP, GarmentCategory.DRESS),
+            maxGarmentsPerCall = 2,
+            completion = CompletionMode.SYNC,
+            maxInputBytes = 5_000,
+            maxOutputResolution = 1_536,
+            acceptsWornGarmentPhotos = true,
+        )
+
+        // The router and worker read these to filter providers and size uploads.
+        assertThat(caps.categories).containsExactly(GarmentCategory.TOP, GarmentCategory.DRESS)
+        assertThat(caps.maxGarmentsPerCall).isEqualTo(2)
+        assertThat(caps.maxInputBytes).isEqualTo(5_000L)
+        assertThat(caps.maxOutputResolution).isEqualTo(1_536)
+        assertThat(caps.acceptsWornGarmentPhotos).isTrue()
+        assertThat(caps.copy(acceptsWornGarmentPhotos = false).acceptsWornGarmentPhotos).isFalse()
+    }
+
+    @Test
+    fun idsAndHandles_keepTheirValue_andPrintIt() {
+        // Handles are stored in Room as their string value and rebuilt from it.
+        assertThat(ProviderId("pixelapi").value).isEqualTo("pixelapi")
+        assertThat(ProviderId("pixelapi").toString()).isEqualTo("pixelapi")
+        assertThat(ProviderJobHandle("job-42").value).isEqualTo("job-42")
+        assertThat(ProviderJobHandle("job-42").toString()).isEqualTo("job-42")
+    }
+
+    @Test
+    fun request_keepsItsIdAndImageTypes() {
+        val request = TryOnRequest("job-7", person, listOf(garment))
+
+        assertThat(request.requestId).isEqualTo("job-7")
+        assertThat(request.person.mimeType).isEqualTo("image/jpeg")
+        assertThat(ImageOutput(byteArrayOf(1), "image/webp").mimeType).isEqualTo("image/webp")
+    }
+
+    @Test
+    fun options_defaultToProviderChoices_andKeepExplicitValues() {
+        assertThat(TryOnOptions().maxResolution).isNull()
+        assertThat(TryOnOptions().seed).isNull()
+        assertThat(TryOnOptions().quality).isEqualTo(QualityPreset.BALANCED)
+
+        val custom = TryOnOptions(maxResolution = 1_024, quality = QualityPreset.FAST, seed = 7L)
+        assertThat(custom.maxResolution).isEqualTo(1_024)
+        assertThat(custom.seed).isEqualTo(7L)
+    }
+
+    @Test
+    fun cancel_isANoOpByDefault() = kotlinx.coroutines.test.runTest {
+        val provider = object : TryOnProvider {
+            override val id = ProviderId("p")
+            override val displayName = "P"
+            override val capabilities = ProviderCapabilities(
+                setOf(GarmentCategory.TOP), 1, CompletionMode.SYNC, 1, 1, acceptsWornGarmentPhotos = false,
+            )
+            override suspend fun verifyCredentials() = CredentialCheck.Valid
+            override suspend fun submit(request: TryOnRequest): SubmitResult = error("not used")
+            override suspend fun status(handle: ProviderJobHandle): ProviderJobState = error("not used")
+        }
+
+        assertThat(provider.cancel(ProviderJobHandle("h"))).isEqualTo(Unit)
+    }
+
+    @Test
     fun exception_carriesError() {
         val e = TryOnException(TryOnError.RATE_LIMITED)
         assertThat(e.error).isEqualTo(TryOnError.RATE_LIMITED)
