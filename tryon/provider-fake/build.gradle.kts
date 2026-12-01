@@ -9,5 +9,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":tryon:api"))
+    api(project(":tryon:api"))
+
+    testImplementation(testFixtures(project(":tryon:api")))
 }

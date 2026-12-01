@@ -293,6 +293,29 @@ enum class TryOnError {
 ```
 Adapters receive their API key from a `SecretStore` interface, never from build config.
 
+**Additions made while implementing `:tryon:api` (M2)** — the sketch above left these open:
+- `TryOnException(error: TryOnError)`: `submit`/`status` throw it when a call fails
+  (bad input, auth, network, rate limit). `ProviderJobState.Failed` is only for jobs
+  that were accepted and failed later. Reason: `SubmitResult` has no failure case, and
+  one error type keeps the engine's fallback rules in one place.
+- `CredentialCheck` = `Valid` | `Invalid` (key rejected) | `Unverified(error)` (could
+  not check: offline, provider down). Reason: onboarding must tell "wrong key" apart
+  from "try again later".
+- `SubmitResult.Completed` also carries `costUnits`, so sync providers can report
+  credits like poll providers do.
+- `ImageInput` / `ImageOutput` hold a private copy of the bytes, compare by content and
+  print only MIME type and size, so image bytes never reach logs (§7.1).
+- `ProviderCapabilities.supports(request)` is the capability filter the router uses.
+- The contract suite (`TryOnProviderContractTest` in `:tryon:api` testFixtures) runs
+  each `ContractScenario` against a backend the adapter's test sets up (fake or
+  MockWebServer fixtures), and pins **where** each error surfaces: thrown from `submit`,
+  thrown from `status` (the call failed; the job may still run, so the engine may retry
+  the poll), or `Failed` (the job failed; final). Confusing these would make the engine
+  give up on, or pay twice for, a job that is still running. It also checks the exact
+  result image, what the backend received, resuming a job from a new adapter instance
+  (as after an app restart), unparseable responses → `UNKNOWN`, the credential-check
+  mapping, and that the API key never appears in error messages.
+
 ### 5.2 Routing and fallback (`:tryon:engine`, on device)
 - **`ProviderRegistry`**: adapters register through Hilt multibindings. An adapter is
   usable only if it is included in the build **and** the user has set a working key.
