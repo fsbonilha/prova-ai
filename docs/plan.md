@@ -26,13 +26,13 @@ Done by the human, not the agent.
       `adb shell am start`).
 - [x] `scripts/verify.sh` passes.
 
-## M2 — Try-on API, fake provider, contract tests · status: `todo`
-- [ ] `:tryon:api` with the types from design §5.1 (no Android dependencies).
-- [ ] Shared contract test suite in `:tryon:api` test fixtures covering: success, sync
+## M2 — Try-on API, fake provider, contract tests · status: `done`
+- [x] `:tryon:api` with the types from design §5.1 (no Android dependencies).
+- [x] Shared contract test suite in `:tryon:api` test fixtures covering: success, sync
       and async completion, invalid person image, invalid garment image, unsupported
       category, blocked content, auth failure, rate limit, timeout, offline.
-- [ ] `:tryon:provider-fake` passes the contract suite.
-- [ ] `scripts/verify.sh` passes.
+- [x] `:tryon:provider-fake` passes the contract suite.
+- [x] `scripts/verify.sh` passes.
 
 ## M3 — Try-on engine · status: `todo`
 - [ ] `ProviderRegistry` (Hilt multibindings) and `ProviderRouter` with capability
