@@ -182,6 +182,7 @@ data class Garment(
     val category: GarmentCategory,   // TOP, BOTTOM, DRESS, OUTERWEAR
     val sourceType: SourceType,      // FLAT_LAY, HANGER, WORN, SCREENSHOT
     val tags: List<String>,
+    val createdAt: Instant,          // added in M4: wardrobe is sorted newest first
 )
 
 data class TryOnJob(
@@ -218,6 +219,29 @@ credit is spent.
   knowing. Users can still export results to the gallery.
 - **Storage budget:** results are stored as JPEG/WebP at display resolution; a settings
   screen shows space used and lets users delete old results in bulk.
+
+**Decisions made while implementing storage (M4):**
+- The encrypted image store lives in `:core:security` (as `docs/plan.md` M4 says);
+  `:core:data` holds Room, the repositories and "Delete all my data".
+- Keys: Tink keysets in private SharedPreferences, always encrypted with an AES-GCM
+  master key in the Android Keystore. The app manages the keysets itself instead of
+  using Tink's `AndroidKeysetManager`, because that class silently writes and reads
+  keysets in the clear when the Keystore fails; here any Keystore error fails the
+  operation and a keyset not encrypted with the master key is rejected (tested on the
+  emulator). API keys: AEAD (AES-256-GCM) with the secret's name as associated data.
+  Images: streaming AEAD (AES-256-GCM-HKDF, 4 KB segments) with the image id as
+  associated data, one file per image in `noBackupFilesDir/images`, written to a
+  `.partial` file, synced to disk and renamed, so a crash never leaves a truncated image
+  under a real id; partial files left by a killed process are swept after an hour.
+- Errors from the image store never contain file paths (CLAUDE.md).
+- Image ids are UUIDs (checked), so a stored id can never point outside the image folder.
+- Room holds metadata only (ids, categories, tags, job state), not encrypted itself;
+  images are only referenced by id. Job rows keep their history when the photo or
+  garment is deleted. Schema is exported to `core/data/schemas`.
+- "Delete all my data" wipes secrets, images, the database (including truncating its
+  write-ahead log), then the keys. Once started it runs to the end even if the caller
+  is cancelled; every step runs even if one fails (the first error is reported), and
+  destroying the keys last makes any leftover file unreadable.
 
 ### 4.6 Background execution
 - `TryOnWorker` (WorkManager, expedited where allowed, network constraint) runs submit →
