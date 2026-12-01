@@ -17,6 +17,9 @@ dependencies {
     compileOnly(libs.ksp.gradlePlugin)
     compileOnly(libs.hilt.gradlePlugin)
     compileOnly(libs.detekt.gradlePlugin)
+    compileOnly(libs.kover.gradlePlugin)
+    compileOnly(libs.pitest.gradlePlugin)
+    implementation(libs.pitest.android.gradlePlugin)
 }
 
 gradlePlugin {
