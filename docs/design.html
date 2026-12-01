@@ -1,0 +1,427 @@
+<title>Prova AI Design</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column with wide "plates" for diagrams; garment-tag labels as section markers */
+:root {
+  --bg: #f6f7fa;
+  --surface: #ffffff;
+  --sunken: #eceff5;
+  --fg: #1b2233;
+  --muted: #5b6479;
+  --line: #d6dbe6;
+  --accent: #2c4f8f;        /* denim */
+  --accent-soft: #e1e8f6;
+  --stitch: #c26a1e;        /* contrast-stitch orange, used sparingly */
+  --ok: #2f7a55;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: clamp(2rem, 5vw, 3rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141d; --surface: #171c28; --sunken: #1e2433; --fg: #e6e9f0; --muted: #9aa3b8;
+    --line: #2c3446; --accent: #8fb0ec; --accent-soft: #1f2c47; --stitch: #e39a55; --ok: #6cc497;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141d; --surface: #171c28; --sunken: #1e2433; --fg: #e6e9f0; --muted: #9aa3b8;
+  --line: #2c3446; --accent: #8fb0ec; --accent-soft: #1f2c47; --stitch: #e39a55; --ok: #6cc497;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 400 var(--step-0)/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.wrap { max-width: 980px; margin: 0 auto; }
+.prose { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: var(--step-3); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: var(--step-1); font-weight: 500; }
+p { margin: 0; }
+code, pre { font-family: var(--font-mono); }
+code { font-size: 0.9em; background: var(--sunken); padding: 0.1em 0.35em; border-radius: 4px; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--stitch); outline-offset: 2px; }
+
+/* Garment-tag label */
+.tag {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font: 500 var(--step--1)/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent);
+}
+.tag::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%;
+  border: 2px solid currentColor; background: var(--bg);
+}
+
+header.hero { padding-block: 3.5rem 2.5rem; display: grid; gap: 1.25rem; border-bottom: 1px dashed var(--line); }
+.hero .lede { font-size: var(--step-1); color: var(--muted); max-width: 60ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: var(--step--1); color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+
+section { padding-block: 3rem 0; display: grid; gap: 1.25rem; }
+.section-head { display: grid; gap: 0.5rem; }
+
+/* Flow steps (a real sequence, so numbered) */
+.flow { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; counter-reset: step; }
+.flow li { counter-increment: step; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem; display: grid; gap: 0.4rem; align-content: start; min-width: 0; }
+.flow li::before { content: "Step " counter(step); font: 500 var(--step--1)/1 var(--font-mono); color: var(--stitch); letter-spacing: 0.06em; text-transform: uppercase; }
+.flow h3 { font-size: 1.1rem; font-weight: 700; }
+.flow p { color: var(--muted); font-size: 0.94rem; }
+
+/* Architecture plate */
+.plate { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; display: grid; gap: 0.75rem; }
+.layer { border: 1.5px solid var(--line); border-radius: 10px; padding: 1rem; display: grid; gap: 0.75rem; background: var(--bg); }
+.layer.app { border-color: var(--accent); }
+.layer-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
+.layer-title h3 { font-size: 1.05rem; font-weight: 700; }
+.layer-title span { font-size: var(--step--1); color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { font-size: 0.85rem; padding: 0.3rem 0.65rem; border-radius: 999px; background: var(--sunken); color: var(--fg); border: 1px solid transparent; }
+.chip.key { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.link { display: flex; align-items: center; gap: 0.75rem; justify-content: center; color: var(--muted); font: 400 var(--step--1)/1.3 var(--font-mono); text-align: center; }
+.link::before, .link::after { content: ""; flex: 0 1 60px; border-top: 2px dashed var(--line); }
+.providers { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+.prov { border: 1.5px dashed var(--line); border-radius: 10px; padding: 0.8rem; display: grid; gap: 0.25rem; min-width: 0; }
+.prov.default { border-style: solid; border-color: var(--stitch); }
+.prov b { font-family: var(--font-display); font-size: 1.05rem; }
+.prov span { font-size: 0.85rem; color: var(--muted); }
+
+/* Two-column split */
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; align-items: start; }
+.split > * { min-width: 0; }
+.list { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; }
+.list li::marker { color: var(--stitch); }
+
+pre.code { margin: 0; background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.55; }
+.code .k { color: var(--accent); font-weight: 500; }
+.code .c { color: var(--muted); }
+.code .s { color: var(--stitch); }
+
+/* Provider switcher */
+.switcher { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; display: grid; gap: 1rem; }
+.seg { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.seg button {
+  font: 500 0.9rem/1 var(--font-body); padding: 0.55rem 0.9rem; border-radius: 8px;
+  border: 1.5px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer;
+}
+.seg button:hover { border-color: var(--accent); }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.unchanged { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.unchanged .chip { background: transparent; border-color: var(--line); color: var(--muted); }
+.unchanged .chip::before { content: "✓ "; color: var(--ok); }
+.note { font-size: 0.9rem; color: var(--muted); }
+
+/* Sequence */
+.seq { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-left: 2px solid var(--line); margin-left: 0.4rem; }
+.seq li { position: relative; padding: 0 0 1rem 1.25rem; }
+.seq li::before { content: ""; position: absolute; left: -7px; top: 0.45rem; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+.seq .who { font: 500 var(--step--1)/1 var(--font-mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+.seq p { margin-top: 0.2rem; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 540px; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 var(--step--1)/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--sunken); }
+tr:last-child td { border-bottom: 0; }
+td { font-variant-numeric: tabular-nums; }
+
+/* Roadmap */
+.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.phase { border-top: 3px solid var(--line); padding-top: 0.75rem; display: grid; gap: 0.4rem; align-content: start; min-width: 0; }
+.phase.now { border-top-color: var(--stitch); }
+.phase .when { font: 500 var(--step--1)/1 var(--font-mono); color: var(--muted); }
+.phase ul { margin: 0; padding-left: 1rem; font-size: 0.92rem; color: var(--muted); display: grid; gap: 0.3rem; }
+
+.callout { border: 1px solid var(--stitch); border-radius: 10px; padding: 0.9rem 1rem; font-size: 0.92rem; background: var(--surface); }
+.callout b { color: var(--stitch); }
+
+footer { margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px dashed var(--line); font-size: var(--step--1); color: var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .seg button { transition: background-color .15s, border-color .15s; }
+}
+</style>
+
+<style>
+.subgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
+.sub { border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem; background: var(--surface); display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+.sub h4 { margin: 0; font: 500 var(--step--1)/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.pill { display: inline-block; font: 500 0.72rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.3rem 0.5rem; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+.pill.warn { background: transparent; border: 1px solid var(--stitch); color: var(--stitch); }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="tag">High-level design · Draft v0.3 · Proof of concept</span>
+    <h1>Prova AI</h1>
+    <p class="lede">An Android app that shows you wearing a piece of clothing before you put it on. You take one photo of yourself and one of the garment, and the app generates a picture of you in it. In this first version everything lives on the phone.</p>
+    <div class="meta">
+      <span><b>Platform</b> Android 8.0+</span>
+      <span><b>Backend</b> none in v1</span>
+      <span><b>Try-on provider</b> PixelAPI (default), pluggable</span>
+      <span><b>Date</b> 1 Dec 2026</span>
+      <span><b>Source</b> <code>docs/design.md</code></span>
+    </div>
+  </header>
+
+  <section>
+    <div class="section-head">
+      <span class="tag">How people use it</span>
+      <h2>From two photos to a try-on</h2>
+    </div>
+    <ol class="flow">
+      <li><h3>Set up</h3><p>Give consent, then paste a PixelAPI key in Settings. The app tests the key and stores it encrypted on the phone. No account or sign-in.</p></li>
+      <li><h3>Capture yourself</h3><p>A body outline and live hints ("step back", "more light") guide a full-body photo. Pose detection only enables the shutter when the photo is usable.</p></li>
+      <li><h3>Capture the garment</h3><p>Lay it flat, hang it up, or share a screenshot from a shopping app. The phone removes the background and detects the category.</p></li>
+      <li><h3>Try it on</h3><p>Pick yourself and a garment, tap Try on, and leave the app if you like. A notification arrives when the result is ready, usually within a minute.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="tag">Architecture</span>
+      <h2>Everything on the phone, except the generation call</h2>
+      <p class="prose">There is no Prova server in v1. Photos, the wardrobe, results and history are stored encrypted in the app's private storage. Generating the image needs datacenter GPUs, so that one step goes to the try-on provider: the app sends the two photos directly to PixelAPI and downloads the result.</p>
+    </div>
+    <div class="plate" role="img" aria-label="The Android app holds the UI, on-device checks, the try-on layer and local storage. Only the try-on layer calls the external provider.">
+      <div class="layer app">
+        <div class="layer-title"><h3>Android app</h3><span>Kotlin · Jetpack Compose · MVVM · Hilt</span></div>
+        <div class="subgrid">
+          <div class="sub"><h4>Screens</h4><div class="chips"><span class="chip">Onboarding</span><span class="chip">Capture</span><span class="chip">Wardrobe</span><span class="chip">Try-on</span><span class="chip">History</span><span class="chip">Settings</span></div></div>
+          <div class="sub"><h4>On-device checks</h4><div class="chips"><span class="chip key">Pose (ML Kit)</span><span class="chip key">Garment cutout</span><span class="chip">Category</span><span class="chip">Safety classifier</span></div></div>
+          <div class="sub"><h4>Try-on layer</h4><div class="chips"><span class="chip key">TryOnWorker</span><span class="chip key">ProviderRouter</span><span class="chip">TryOnProvider adapters</span></div></div>
+          <div class="sub"><h4>Local storage</h4><div class="chips"><span class="chip">Room database</span><span class="chip">Encrypted images</span><span class="chip">API key (Keystore)</span><span class="chip">No cloud backup</span></div></div>
+        </div>
+      </div>
+      <div class="link">HTTPS · only the two photos · only when you tap Try on</div>
+      <div class="providers">
+        <div class="prov default"><b>PixelAPI</b><span>Default. Existing subscription.</span></div>
+        <div class="prov"><b>Other vendors</b><span>Pixelcut, FASHN, Vertex AI, Photoroom</span></div>
+        <div class="prov"><b>On-device model</b><span>Later, once phone models are good enough</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="tag">Pluggable providers</span>
+      <h2>One interface, one module per vendor</h2>
+      <p class="prose">Screens and use cases only know the generic <code>TryOnProvider</code> contract in <code>:tryon:api</code>. Each vendor is its own Gradle module, for example <code>:tryon:provider-pixelapi</code>, holding everything vendor-specific: URLs, auth, request format, polling and error codes. Each adapter maps its vendor's errors onto one shared list, so retries and fallback work the same for every provider.</p>
+    </div>
+    <div class="split">
+      <pre class="code"><span class="k">interface</span> TryOnProvider {
+  <span class="k">val</span> id: ProviderId
+  <span class="k">val</span> displayName: String
+  <span class="k">val</span> capabilities: ProviderCapabilities
+
+  <span class="k">suspend fun</span> verifyCredentials(): CredentialCheck
+  <span class="k">suspend fun</span> submit(req: TryOnRequest): SubmitResult
+  <span class="k">suspend fun</span> status(h: ProviderJobHandle): ProviderJobState
+  <span class="k">suspend fun</span> cancel(h: ProviderJobHandle) {}
+}
+
+<span class="c">// Every adapter maps vendor errors onto this set</span>
+<span class="k">enum class</span> TryOnError {
+  INVALID_PERSON_IMAGE, INVALID_GARMENT_IMAGE,
+  UNSUPPORTED_CATEGORY, CONTENT_BLOCKED,
+  QUOTA_EXCEEDED, RATE_LIMITED, AUTH_FAILED,
+  TIMEOUT, PROVIDER_UNAVAILABLE,
+  NETWORK_OFFLINE, UNKNOWN
+}</pre>
+      <div style="display:grid;gap:1rem">
+        <h3>What the router does, on the phone</h3>
+        <ul class="list">
+          <li><b>Lists usable providers</b>: an adapter counts only if its module is in the build and the user has entered a working key.</li>
+          <li><b>Filters by capability</b>: garment category and how many garments the provider accepts per call.</li>
+          <li><b>Uses the provider picked in Settings</b>, PixelAPI by default.</li>
+          <li><b>Falls back</b> to a second provider, if one is set up, on outages, timeouts or rate limits, but never on blocked content, invalid photos or a bad key.</li>
+          <li><b>Never charges twice</b>: the provider's job id is saved, so polling resumes after a restart instead of submitting again.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="switcher">
+      <div class="layer-title"><h3>Adding or switching a provider</h3><span>pick one to see what changes</span></div>
+      <div class="seg" role="group" aria-label="Selected provider">
+        <button type="button" id="p-pixelapi" data-p="pixelapi" aria-pressed="true">PixelAPI</button>
+        <button type="button" id="p-pixelcut" data-p="pixelcut" aria-pressed="false">Pixelcut</button>
+        <button type="button" id="p-fashn" data-p="fashn" aria-pressed="false">FASHN</button>
+        <button type="button" id="p-fake" data-p="fake" aria-pressed="false">Fake (tests)</button>
+      </div>
+      <pre class="code" id="cfg" aria-live="polite"></pre>
+      <p class="note" id="cfg-note"></p>
+      <div>
+        <p class="note" style="margin-bottom:.5rem">Untouched in every case:</p>
+        <div class="unchanged">
+          <span class="chip">Screens and feature modules</span>
+          <span class="chip">Room schema</span>
+          <span class="chip">Try-on engine</span>
+          <span class="chip">Safety checks</span>
+          <span class="chip">Local storage</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div style="display:grid;gap:.75rem">
+        <h3>Adding a new provider</h3>
+        <ol class="list">
+          <li>Create <code>:tryon:provider-&lt;vendor&gt;</code> and implement <code>TryOnProvider</code>.</li>
+          <li>Declare its capabilities honestly so the router skips jobs it can't handle.</li>
+          <li>Pass the shared contract tests: the same photo pairs, invalid inputs, blocked content, bad keys and timeouts run against every adapter.</li>
+          <li>Add the module to <code>:app</code>. It appears in Settings, where the user enters its key.</li>
+        </ol>
+      </div>
+      <div style="display:grid;gap:.75rem">
+        <div class="callout"><b>Check PixelAPI details against your account.</b> Public sources agree on <code>POST /v1/virtual-tryon</code> with a Bearer token and async jobs of about 20–45 s. They disagree on the job-status path and on price (50 credits / $0.05 or ₹3 per image). Any difference only affects <code>PixelApiProvider</code>.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="tag">Request lifecycle</span>
+      <h2>One try-on, end to end</h2>
+    </div>
+    <ol class="seq">
+      <li><span class="who">App</span><p>At capture time: checks pose and photo quality, removes the garment's background, encrypts and saves both photos locally.</p></li>
+      <li><span class="who">App</span><p>On Try on: runs the on-device safety check, resizes both photos and removes location and device data.</p></li>
+      <li><span class="who">App → PixelAPI</span><p><code>TryOnWorker</code> sends both photos with the API key from Settings and saves the returned job id.</p></li>
+      <li><span class="who">App → PixelAPI</span><p>Polls the job with backoff (2 s, 4 s, 8 s…) for up to about 90 s, even if the user has left the app.</p></li>
+      <li><span class="who">App</span><p>Checks the result, marks it as AI-generated, encrypts and stores it, and records the credits used.</p></li>
+      <li><span class="who">App</span><p>Shows a local notification. The result opens from history.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="tag">Privacy &amp; safety</span>
+      <h2>Body photos are sensitive data</h2>
+    </div>
+    <div class="phases">
+      <div class="phase"><span class="pill">On the phone</span><ul>
+        <li>Images encrypted in app-private storage with keys in Android Keystore</li>
+        <li>Excluded from cloud backup and device transfer</li>
+        <li>Nothing reaches the gallery unless you tap "Save to gallery"</li>
+        <li>"Delete all my data" wipes images, history and keys at once</li>
+      </ul></div>
+      <div class="phase"><span class="pill">Sent to the provider</span><ul>
+        <li>Only the two photos, only when you tap Try on</li>
+        <li>Resized, with location and device data removed</li>
+        <li>PixelAPI's data terms reviewed and named in the privacy policy</li>
+      </ul></div>
+      <div class="phase"><span class="pill warn">API key (POC)</span><ul>
+        <li>Pasted into Settings and stored encrypted, never built into the app</li>
+        <li>Set a low spending cap if testers use it</li>
+        <li>A public launch would need a small proxy that holds the key</li>
+      </ul></div>
+      <div class="phase"><span class="pill">Abuse checks</span><ul>
+        <li>On-device classifier blocks nudity and images of minors</li>
+        <li>Users confirm the photo is of themselves</li>
+        <li>Results carry an AI-generated marker (C2PA)</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="tag">Targets</span>
+      <h2>Non-functional requirements</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Area</th><th>Target</th></tr></thead>
+        <tbody>
+          <tr><td>Latency</td><td>p50 ≤ 30 s, p90 ≤ 50 s per garment. Most of this is the provider's processing time.</td></tr>
+          <tr><td>Reliability</td><td>A try-on survives app restarts and network drops without being charged twice.</td></tr>
+          <tr><td>Cost</td><td>Provider price only: about $0.05 per try-on on PixelAPI (to confirm). Credits shown per result.</td></tr>
+          <tr><td>Storage</td><td>About 1–2 MB per saved result; space used shown in Settings.</td></tr>
+          <tr><td>App size</td><td>≤ 40 MB install; ML models are downloaded on demand.</td></tr>
+          <tr><td>Devices</td><td>Android 8.0+. On-device checks run in under 300 ms on mid-range phones.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="tag">Roadmap</span>
+      <h2>Phases</h2>
+    </div>
+    <div class="phases">
+      <div class="phase now"><span class="when">2–4 weeks · now</span><h3>0 · POC</h3><ul><li>Provider interface, PixelAPI adapter, fake adapter, contract tests</li><li>Capture → try on → local result</li><li>Benchmark on ~200 photo pairs</li></ul></div>
+      <div class="phase"><span class="when">≈ 2–3 months</span><h3>1 · Local-first MVP</h3><ul><li>Onboarding, consent, capture guidance</li><li>Wardrobe, history, delete-all</li><li>On-device safety checks</li><li>Closed beta</li></ul></div>
+      <div class="phase"><span class="when">before public launch</span><h3>2 · Proxy &amp; outfits</h3><ul><li>Thin proxy holding the key, added as one more adapter</li><li>Top + bottom combinations</li><li>Second provider as fallback</li></ul></div>
+      <div class="phase"><span class="when">later</span><h3>3 · Beyond</h3><ul><li>Opt-in encrypted backup</li><li>Size and fit suggestions</li><li>On-device generation</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span class="tag">Open questions</span>
+      <h2>To decide</h2>
+    </div>
+    <ul class="list prose">
+      <li>Is PixelAPI's quality good enough on our own photos? The POC benchmark answers this.</li>
+      <li>Which provider becomes the second, fallback one?</li>
+      <li>Which market and language(s) do we launch with?</li>
+    </ul>
+  </section>
+
+  <footer>Summary of <code>docs/design.md</code>, which has the full data model, module layout and risk table.</footer>
+</div>
+
+<script>
+(function () {
+  var mods = { pixelapi: ":tryon:provider-pixelapi", pixelcut: ":tryon:provider-pixelcut", fashn: ":tryon:provider-fashn", fake: ":tryon:provider-fake" };
+  var configs = {
+    pixelapi: { included: ["pixelapi", "fake"], selected: "pixelapi", fallback: "none", keys: ["pixelapi"],
+      note: "The POC setup: PixelAPI is the only real provider. The fake adapter is for tests and UI work." },
+    pixelcut: { included: ["pixelapi", "pixelcut", "fake"], selected: "pixelcut", fallback: "pixelapi", keys: ["pixelapi", "pixelcut"],
+      note: "Pixelcut gets one new module and the user adds its key in Settings. PixelAPI becomes the fallback." },
+    fashn: { included: ["pixelapi", "fashn", "fake"], selected: "fashn", fallback: "pixelapi", keys: ["pixelapi", "fashn"],
+      note: "Same steps for FASHN: one new module that passes the contract tests, plus its key in Settings." },
+    fake: { included: ["pixelapi", "fake"], selected: "fake", fallback: "none", keys: [],
+      note: "The fake adapter returns fixed results without network or credits, for tests, screenshots and UI work." }
+  };
+  var cfg = document.getElementById("cfg");
+  var note = document.getElementById("cfg-note");
+  var buttons = document.querySelectorAll(".seg button");
+
+  function s(x) { return '<span class="s">' + x + '</span>'; }
+  function render(p) {
+    var c = configs[p];
+    var lines = ['<span class="c">// app/build.gradle.kts</span>'];
+    c.included.forEach(function (x) {
+      lines.push('<span class="k">implementation</span>(project(' + s('"' + mods[x] + '"') + '))');
+    });
+    lines.push('');
+    lines.push('<span class="c">// Settings, stored on the phone</span>');
+    lines.push('provider = ' + s(c.selected));
+    lines.push('fallback = ' + (c.fallback === "none" ? 'none' : s(c.fallback)));
+    lines.push('apiKeys  = { ' + (c.keys.length ? c.keys.map(function (k) { return k + ': ••••'; }).join(', ') : '') + ' }  <span class="c">// Keystore-encrypted</span>');
+    cfg.innerHTML = lines.join("\n");
+    note.textContent = c.note;
+    buttons.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.p === p ? "true" : "false"); });
+  }
+  buttons.forEach(function (b) { b.addEventListener("click", function () { render(b.dataset.p); }); });
+  render("pixelapi");
+})();
+</script>

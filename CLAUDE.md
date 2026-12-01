@@ -1,0 +1,88 @@
+# Prova AI — agent instructions
+
+Android virtual try-on app, **proof of concept**. The approved design is
+`docs/design.md`. The work queue is `docs/plan.md`. Read both before starting work.
+
+## How to work (unsupervised loop)
+1. Open `docs/plan.md` and take the **first milestone whose status is `todo`**. Set it
+   to `in-progress`.
+2. Work on a branch named `m<N>-<short-name>` (e.g. `m3-pixelapi-adapter`), created from
+   the latest milestone branch or `main`. Never commit directly to `main`. Never push,
+   force-push or merge unless the human asks.
+3. Implement only that milestone's scope. If you find something out of scope, add it to
+   the "Later" list in `docs/plan.md` instead of doing it.
+4. Run `scripts/verify.sh` until it passes. Fix the cause of a failure; never delete,
+   skip or weaken a test, lint rule or check to make it pass.
+5. Ask the `reviewer` agent to review the milestone diff against `docs/design.md` and
+   this file. Fix every real finding, then run `scripts/verify.sh` again.
+6. Tick the acceptance criteria in `docs/plan.md`, set the status to `done`, and commit
+   with a message `M<N>: <summary>`.
+7. Continue with the next `todo` milestone. Stop at any milestone marked
+   **[human checkpoint]** and wait for the human.
+
+### When stuck
+If a milestone can't be finished after a real attempt (missing information, an external
+API that differs from the design, a decision only a human can make):
+- Write the problem, what you tried, and the options in `docs/blockers.md`.
+- Set the milestone to `blocked`, commit the work in progress on its branch, and move to
+  the next milestone that does not depend on it.
+- Never guess at product decisions, invent API behavior, or hard-code around a blocker.
+
+## Definition of done (every milestone)
+- `scripts/verify.sh` passes (build, unit tests, Android Lint, detekt, and screenshot
+  tests once they exist).
+- New logic has unit tests. New provider adapters pass the shared contract tests.
+- New screens have previews for: content, empty, loading, error, dark theme, font
+  scale 200%; and screenshot tests for those previews.
+- `docs/plan.md` updated. Design changes go into `docs/design.md` in the same commit,
+  with the reason.
+
+## Commands
+| Task | Command |
+|---|---|
+| Everything the hook and CI run | `scripts/verify.sh` |
+| Build | `./gradlew assembleDebug` |
+| Unit tests | `./gradlew testDebugUnitTest` |
+| Lint + detekt + tests | `./gradlew check` |
+| Record screenshots (after an intended UI change) | `./gradlew recordRoborazziDebug` |
+| Verify screenshots | `./gradlew verifyRoborazziDebug` |
+| Real PixelAPI smoke test (human only, uses credits) | `PIXELAPI_KEY=... ./gradlew :tryon:provider-pixelapi:smokeTest` |
+
+Toolchain on this machine: JDK 17, Android SDK at `$ANDROID_HOME`
+(`/mnt/data/android-sdk`), `adb` and `emulator` on PATH. Use the Gradle wrapper, never a
+system Gradle.
+
+## Architecture rules (from docs/design.md)
+- Module layout as in design §4.2. Feature modules depend on `:tryon:api` only, never on
+  a provider module. Only `:app` wires provider modules in.
+- Vendor-specific code (URLs, JSON, auth, error codes) lives only inside its
+  `:tryon:provider-*` module.
+- Every provider adapter maps errors onto `TryOnError` and passes the shared contract
+  tests in `:tryon:api` test fixtures.
+- Tests never hit the network. Use `FakeProvider` or MockWebServer with recorded
+  fixtures in `src/test/resources`.
+- No Prova backend. All user data stays on the device (design §4.5, §7).
+
+## Security rules
+- **Never** put an API key in code, resources, `BuildConfig`, test fixtures or git. The
+  app reads it from the encrypted `SecretStore`; the smoke test reads `PIXELAPI_KEY`
+  from the environment.
+- Never log image bytes, file paths of user photos, or API keys.
+- Images are written only through the encrypted image store.
+- App data is excluded from backup (`dataExtractionRules`).
+
+## UI rules (design §12)
+- Use only tokens from the `:core:ui` theme: no hard-coded colors, no font sizes outside
+  the type scale, no `dp` values outside the spacing scale (4, 8, 12, 16, 24, 32, 48).
+- Build screens from `:core:ui` components. If you need a new visual element, add it to
+  `:core:ui` with previews first.
+- Match the approved mockups in `docs/ui/`. If a mockup is missing for a screen, stop
+  and add a blocker instead of inventing the design.
+- After rendering screenshots, open the PNGs and compare them with the mockups before
+  calling a screen done.
+- Touch targets ≥ 48 dp; content descriptions on images and icon buttons.
+
+## Kotlin style
+- Kotlin, coroutines + Flow, Hilt, Jetpack Compose (Material 3).
+- Use a Gradle version catalog (`gradle/libs.versions.toml`) for every dependency.
+- Prefer small, pure functions; keep Android types out of `:tryon:api` and domain code.

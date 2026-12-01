@@ -1,0 +1,103 @@
+# Prova AI — Implementation Plan (POC)
+
+Work queue for the agent. Rules are in `CLAUDE.md`. Design is `docs/design.md`.
+Take the first `todo` milestone. Statuses: `todo` · `in-progress` · `blocked` · `done`.
+Milestones marked **[human checkpoint]** need the human before the next one starts.
+
+---
+
+## M0 — Human prerequisites **[human checkpoint]** · status: `todo`
+Done by the human, not the agent.
+- [ ] Check PixelAPI docs in your account and note in `docs/design.md` §5.3: submit
+      endpoint, job-status path, request format (multipart or JSON), response format,
+      error codes, price per try-on.
+- [ ] Save 2–3 real request/response examples (no key in them) in
+      `docs/pixelapi-examples/`.
+- [ ] Optional: set a low spending cap on the PixelAPI key.
+
+## M1 — Project skeleton · status: `todo`
+- [ ] Gradle wrapper, version catalog, Kotlin, Compose, Hilt, minSdk 26, current stable
+      AGP compatible with JDK 17.
+- [ ] Modules from design §4.2 created (empty where needed) with correct dependencies.
+- [ ] detekt and Android Lint configured; `./gradlew check` runs both.
+- [ ] `:app` launches to an empty screen on the emulator (`./gradlew installDebug` +
+      `adb shell am start`).
+- [ ] `scripts/verify.sh` passes.
+
+## M2 — Try-on API, fake provider, contract tests · status: `todo`
+- [ ] `:tryon:api` with the types from design §5.1 (no Android dependencies).
+- [ ] Shared contract test suite in `:tryon:api` test fixtures covering: success, sync
+      and async completion, invalid person image, invalid garment image, unsupported
+      category, blocked content, auth failure, rate limit, timeout, offline.
+- [ ] `:tryon:provider-fake` passes the contract suite.
+- [ ] `scripts/verify.sh` passes.
+
+## M3 — Try-on engine · status: `todo`
+- [ ] `ProviderRegistry` (Hilt multibindings) and `ProviderRouter` with capability
+      filtering, selected provider and fallback rules from design §5.2.
+- [ ] Retry/backoff/timeout policy; never falls back on `CONTENT_BLOCKED`,
+      invalid input or `AUTH_FAILED`.
+- [ ] Unit tests for every routing and fallback rule, using fake providers.
+- [ ] `scripts/verify.sh` passes.
+
+## M4 — Local storage and security · status: `todo`
+- [ ] `:core:security`: Keystore-backed `SecretStore` and encrypted image store.
+- [ ] `:core:data`: Room entities and DAOs for PersonPhoto, Garment, TryOnJob
+      (design §4.3), repositories.
+- [ ] `dataExtractionRules` exclude all app data from backup and device transfer.
+- [ ] "Delete all my data" use case wipes images, database and keys (tested).
+- [ ] `scripts/verify.sh` passes.
+
+## M5 — PixelAPI adapter · status: `todo` · depends on M0
+- [ ] `:tryon:provider-pixelapi` implements `TryOnProvider` per the verified API in
+      design §5.3.
+- [ ] Passes the contract suite using MockWebServer with fixtures from
+      `docs/pixelapi-examples/`.
+- [ ] `smokeTest` task that calls the real API only when `PIXELAPI_KEY` is set
+      (skipped otherwise, never run by the agent).
+- [ ] `scripts/verify.sh` passes.
+
+## M6 — Background try-on job · status: `todo`
+- [ ] `TryOnWorker` (WorkManager): submit → save handle → poll → download → encrypt →
+      store → local notification (design §4.6, §5.5).
+- [ ] Resumes polling from the saved handle after a restart; never submits twice
+      (tested with WorkManager test utilities and the fake provider).
+- [ ] EXIF stripping and resizing before upload (tested).
+- [ ] `scripts/verify.sh` passes.
+
+## M7 — UI mockups **[human checkpoint]** · status: `todo`
+- [ ] Mockups for onboarding (with API key entry), capture, wardrobe, try-on progress,
+      result, settings saved in `docs/ui/` (PNG), approved by the human.
+
+## M8 — Theme and component library · status: `todo` · depends on M7
+- [ ] `:core:ui` Material 3 theme (light + dark), type scale, spacing scale, shapes
+      (design §12.2).
+- [ ] Components: buttons, garment tile, photo card, empty state, error banner,
+      before/after slider, capture overlay, progress card. Each with previews.
+- [ ] Roborazzi screenshot tests for every preview, with a `verifyRoborazziDebug` task
+      (`scripts/verify.sh` picks it up automatically).
+- [ ] `scripts/verify.sh` passes.
+
+## M9 — Screens · status: `todo` · depends on M8
+One commit per screen, each matching its mockup and with the previews required by
+`CLAUDE.md`.
+- [ ] Onboarding + consent + API key entry with `verifyCredentials`.
+- [ ] Capture "Me" (CameraX + ML Kit pose check + hints).
+- [ ] Capture garment (segmentation, category, share intent).
+- [ ] Wardrobe and "Me" photos.
+- [ ] Try-on progress and result (before/after, save to gallery, share).
+- [ ] History and Settings (provider, keys, storage used, delete all).
+- [ ] `scripts/verify.sh` passes.
+
+## M10 — End-to-end check **[human checkpoint]** · status: `todo`
+- [ ] Agent: instrumented end-to-end test on the emulator with the fake provider
+      (capture from test images → try on → result in history).
+- [ ] Human: real PixelAPI smoke test, camera flow on a real phone, judge result
+      quality on ~20 photo pairs.
+
+---
+
+## Later (out of POC scope)
+- Top + bottom combinations (design §5.5).
+- Second provider adapter and fallback in Settings.
+- Proxy for a public launch (design §7.3, §10).

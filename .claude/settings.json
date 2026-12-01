@@ -1,0 +1,52 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew *)",
+      "Bash(scripts/verify.sh)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git checkout -b *)",
+      "Bash(git branch*)",
+      "Bash(git restore *)",
+      "Bash(git stash*)",
+      "Bash(adb *)",
+      "Bash(emulator *)",
+      "Edit(app/**)",
+      "Edit(core/**)",
+      "Edit(feature/**)",
+      "Edit(tryon/**)",
+      "Edit(gradle/**)",
+      "Edit(docs/**)",
+      "Edit(config/**)",
+      "Edit(*.gradle.kts)",
+      "Edit(gradle.properties)"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Edit(.claude/**)",
+      "Edit(scripts/verify.sh)",
+      "Edit(CLAUDE.md)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-verify.sh",
+            "timeout": 900,
+            "statusMessage": "Running scripts/verify.sh..."
+          }
+        ]
+      }
+    ]
+  }
+}
