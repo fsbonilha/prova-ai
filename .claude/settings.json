@@ -58,6 +58,7 @@
       "Edit(scripts/**)",
       "Edit(.github/**)",
       "Edit(build-logic/**)",
+      "Edit(quality/**)",
       "Edit(config/**)",
       "Edit(settings.gradle.kts)",
       "Edit(gradle.properties)",

@@ -44,6 +44,8 @@ API that differs from the design, a decision only a human can make):
   scale 200%; and screenshot tests for those previews.
 - `docs/plan.md` updated. Design changes go into `docs/design.md` in the same commit,
   with the reason.
+- In mutation-tested modules (`:tryon:api`, `:tryon:engine`), every mutant that PIT lists
+  in code you wrote or changed is killed by a test, even while the gate is report-only.
 - Branch pushed and a draft PR open, with the milestone report as its description.
 
 ## Guardrails (how the bar is protected)
@@ -52,9 +54,16 @@ so treat them as the definition of correct, never as obstacles.
 - **Automatic checks:** after every `.kt` edit a hook runs detekt on that file's module
   (`scripts/detekt-file.sh`); fix what it reports before moving on. Before you stop, a
   hook runs `scripts/verify.sh` and blocks if it fails. CI runs the same script.
+- **Gates inside `check`** (docs/decisions/0001-quality-gates.md):
+  - branch coverage ≥ 80% (Kover) in `:tryon:*`, `:core:security`, `:core:data`;
+  - mutation testing (PIT) in `:tryon:api` and `:tryon:engine`;
+  - architecture and tamper rules in `:quality:rules` (module dependencies, where vendor and
+    network code may live, logging, suppressions, build-file tampering).
+  When one fails, fix the code or add a real test. Never game it (assertion-free tests,
+  tests that restate the implementation, code moved out of a gated module).
 - **Gate files are read-only for you:** `scripts/**`, `config/**` (detekt, lint),
-  `build-logic/**`, `settings.gradle.kts`, `gradle.properties`, the Gradle wrapper,
-  `.github/**`, `.claude/**` and this file. Don't change them by any route (shell,
+  `build-logic/**`, `quality/**`, `settings.gradle.kts`, `gradle.properties`, the Gradle
+  wrapper, `.github/**`, `.claude/**` and this file. Don't change them by any route (shell,
   `git`, generated files). If a gate seems wrong, write it in `docs/blockers.md`.
 - In module `build.gradle.kts` files, never turn off or loosen a check
   (`ignoreFailures`, `abortOnError`, `warningsAsErrors = false`, baselines, disabled
@@ -78,7 +87,10 @@ so treat them as the definition of correct, never as obstacles.
 | Everything the hook and CI run | `scripts/verify.sh` |
 | Build | `./gradlew assembleDebug` |
 | Unit tests | `./gradlew testDebugUnitTest` |
-| Lint + detekt + tests | `./gradlew check` |
+| Lint + detekt + tests + coverage + mutation + rules | `./gradlew check` |
+| Coverage report for one module | `./gradlew :tryon:engine:koverHtmlReportDebug` (JVM modules: `koverHtmlReport`) |
+| Mutation testing for one module | `./gradlew :tryon:engine:mutationGate` (report: `build/reports/pitest/`) |
+| Architecture and tamper rules | `./gradlew :quality:rules:test` |
 | Record screenshots (after an intended UI change) | `./gradlew recordRoborazziDebug` |
 | Verify screenshots | `./gradlew verifyRoborazziDebug` |
 | Real PixelAPI smoke test (human only, uses credits) | `PIXELAPI_KEY=... ./gradlew :tryon:provider-pixelapi:smokeTest` |
