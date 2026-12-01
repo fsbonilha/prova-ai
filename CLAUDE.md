@@ -4,8 +4,9 @@ Android virtual try-on app, **proof of concept**. The approved design is
 `docs/design.md`. The work queue is `docs/plan.md`. Read both before starting work.
 
 ## How to work (unsupervised loop)
-1. Open `docs/plan.md` and take the **first milestone whose status is `todo`**. Set it
-   to `in-progress`.
+1. Open `docs/plan.md` and take the **first `todo` milestone that you can start**: skip
+   milestones marked **[human checkpoint]** (the human does those) and any milestone
+   whose `depends on` is not `done`. Set it to `in-progress`.
 2. Work on a branch named `m<N>-<short-name>` (e.g. `m3-pixelapi-adapter`), created from
    the latest milestone branch or `main`. Never commit directly to `main`. Never push,
    force-push or merge unless the human asks.
@@ -17,8 +18,9 @@ Android virtual try-on app, **proof of concept**. The approved design is
    this file. Fix every real finding, then run `scripts/verify.sh` again.
 6. Tick the acceptance criteria in `docs/plan.md`, set the status to `done`, and commit
    with a message `M<N>: <summary>`.
-7. Continue with the next `todo` milestone. Stop at any milestone marked
-   **[human checkpoint]** and wait for the human.
+7. Continue with the next milestone you can start. When none is left (everything
+   remaining is done, blocked, a human checkpoint, or depends on one), stop and write a
+   short summary: milestones finished, blockers, and what the human needs to do next.
 
 ### When stuck
 If a milestone can't be finished after a real attempt (missing information, an external

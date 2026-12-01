@@ -1,8 +1,10 @@
 # Prova AI — Implementation Plan (POC)
 
 Work queue for the agent. Rules are in `CLAUDE.md`. Design is `docs/design.md`.
-Take the first `todo` milestone. Statuses: `todo` · `in-progress` · `blocked` · `done`.
-Milestones marked **[human checkpoint]** need the human before the next one starts.
+Take the first `todo` milestone you can start (see `CLAUDE.md`).
+Statuses: `todo` · `in-progress` · `blocked` · `done`.
+Milestones marked **[human checkpoint]** are done by the human; the agent skips them, and
+skips milestones that depend on an unfinished one.
 
 ---
 
@@ -78,7 +80,7 @@ Done by the human, not the agent.
       (`scripts/verify.sh` picks it up automatically).
 - [ ] `scripts/verify.sh` passes.
 
-## M9 — Screens · status: `todo` · depends on M8
+## M9 — Screens · status: `todo` · depends on M7, M8
 One commit per screen, each matching its mockup and with the previews required by
 `CLAUDE.md`.
 - [ ] Onboarding + consent + API key entry with `verifyCredentials`.
@@ -89,7 +91,7 @@ One commit per screen, each matching its mockup and with the previews required b
 - [ ] History and Settings (provider, keys, storage used, delete all).
 - [ ] `scripts/verify.sh` passes.
 
-## M10 — End-to-end check **[human checkpoint]** · status: `todo`
+## M10 — End-to-end check **[human checkpoint]** · status: `todo` · depends on M5, M9
 - [ ] Agent: instrumented end-to-end test on the emulator with the fake provider
       (capture from test images → try on → result in history).
 - [ ] Human: real PixelAPI smoke test, camera flow on a real phone, judge result
