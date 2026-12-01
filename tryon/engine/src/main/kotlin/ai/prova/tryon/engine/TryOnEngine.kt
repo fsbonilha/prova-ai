@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 
 /** End result of one engine run. */
 sealed interface EngineResult {
@@ -214,7 +214,7 @@ class TryOnEngine @Inject constructor(
     @Suppress("TooGenericExceptionCaught", "SwallowedException") // Best effort only.
     private suspend fun cancelQuietly(provider: TryOnProvider, handle: ProviderJobHandle) {
         try {
-            withTimeoutOrNull(CANCEL_TIMEOUT) { provider.cancel(handle) }
+            withTimeoutOrNull(CANCEL_TIMEOUT_MS.milliseconds) { provider.cancel(handle) }
         } catch (e: CancellationException) {
             // Propagate only if we are really being cancelled; an adapter's leaked
             // timeout from cancel() is just a failed courtesy call.
@@ -228,6 +228,6 @@ class TryOnEngine @Inject constructor(
         permits.getOrPut(id) { Semaphore(config.maxConcurrentJobsPerProvider) }
 
     private companion object {
-        val CANCEL_TIMEOUT = 10.seconds
+        const val CANCEL_TIMEOUT_MS = 10_000L
     }
 }

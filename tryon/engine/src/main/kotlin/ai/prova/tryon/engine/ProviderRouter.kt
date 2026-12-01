@@ -62,9 +62,9 @@ class ProviderRouter @Inject constructor(
         val chosen = listOfNotNull(selectedId, fallbackId)
         return when {
             // Set up but can't handle the request: the garment category/count is the problem.
-            usable.any { it.id in chosen } -> TryOnError.UNSUPPORTED_CATEGORY
+            usable.firstOrNull { it.id in chosen } != null -> TryOnError.UNSUPPORTED_CATEGORY
             // In the build but not set up: there is no working key.
-            chosen.any { registry.find(it) != null } -> TryOnError.AUTH_FAILED
+            chosen.firstOrNull { registry.find(it) != null } != null -> TryOnError.AUTH_FAILED
             // Not in this build at all (e.g. a stale stored choice).
             else -> TryOnError.PROVIDER_UNAVAILABLE
         }
