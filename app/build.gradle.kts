@@ -33,7 +33,8 @@ dependencies {
     implementation(project(":tryon:api"))
     implementation(project(":tryon:engine"))
     implementation(project(":tryon:provider-pixelapi"))
-    implementation(project(":tryon:provider-fake"))
+    // The fake provider is for development only; release builds don't contain it.
+    debugImplementation(project(":tryon:provider-fake"))
 
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:capture"))

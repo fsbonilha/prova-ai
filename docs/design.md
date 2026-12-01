@@ -331,6 +331,44 @@ Adapters receive their API key from a `SecretStore` interface, never from build 
 - **Polling:** backoff 2s → 4s → 8s, capped by the adapter's timeout (about 90 s for
   PixelAPI).
 
+**Decisions made while implementing `:tryon:engine` (M3):**
+- The router only ever uses the user's **selected** provider (PixelAPI by default) or
+  their **fallback**. If the selected one can't handle the job (category, no key), the
+  fallback runs it; another set-up provider is never picked silently, because each
+  provider spends the user's own credits. With no usable choice the job fails with
+  `UNSUPPORTED_CATEGORY` (chosen provider can't handle it), `AUTH_FAILED` (no key) or
+  `PROVIDER_UNAVAILABLE` (chosen provider not in this build).
+- Retries (3 attempts, 1 s → 2 s → 4 s … ≤ 10 s, ±20 % jitter): a **submit** is
+  retried only on `RATE_LIMITED`, `PROVIDER_UNAVAILABLE` and `NETWORK_OFFLINE`, where
+  the job surely didn't start. A submit `TIMEOUT` is **not** retried on the same
+  provider, since the job may already be running and charged; it goes to the fallback
+  as the rules above say.
+- Once a provider has accepted a job, a failed **status** call never leads to a
+  fallback (the job may still be running and charged): `RATE_LIMITED`,
+  `PROVIDER_UNAVAILABLE` and `TIMEOUT` are polled through until the deadline; other
+  errors (and saving the handle failing) end the attempt **and cancel the job**, so a
+  `Failed` result never leaves a job of ours running. A caller's own timeout or
+  cancellation propagates and never starts a fallback.
+- A job still pending when the polling timeout hits is cancelled (best effort), then
+  handled as `TIMEOUT` (and may fall back). That is the only way a running job leads to
+  a fallback.
+- Going offline while polling returns `EngineResult.Interrupted(job)`: no fallback, no
+  cancel; the worker waits for the network and resumes from the saved job. `Failed`
+  means no job of ours is still running, so a later retry is a new submit.
+- After a restart, a job resumed on the **primary** may still fall back; a job resumed
+  on the fallback (or on a provider no longer selected) may not, so one try-on never
+  starts a third paid job. A saved job whose provider left the build fails with
+  `PROVIDER_UNAVAILABLE` instead of starting another job.
+- The engine stores nothing itself: it hands the job handle to the caller
+  (`onAccepted`, which **replaces** the saved job, e.g. after a fallback) before
+  polling, and accepts it back (`resumeFrom`) after a restart.
+- **Needs human confirmation (product call):** if the selected provider has no key or
+  can't handle the garment, the user's fallback runs the job instead (design §5.2 step 1
+  filters such providers out first). The alternative is to fail and ask the user.
+- An adapter exception that is not a `TryOnException` ends the job as `UNKNOWN` and is
+  not logged (its message may hold a response body or key).
+- The fake provider is wired into `:app` with `debugImplementation` only.
+
 ### 5.3 Default adapter: PixelAPI
 The project already has a PixelAPI subscription, so `:tryon:provider-pixelapi` is the v1
 default. What public sources say (**verify against the docs in your PixelAPI account

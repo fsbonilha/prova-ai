@@ -34,13 +34,13 @@ Done by the human, not the agent.
 - [x] `:tryon:provider-fake` passes the contract suite.
 - [x] `scripts/verify.sh` passes.
 
-## M3 — Try-on engine · status: `todo`
-- [ ] `ProviderRegistry` (Hilt multibindings) and `ProviderRouter` with capability
+## M3 — Try-on engine · status: `done`
+- [x] `ProviderRegistry` (Hilt multibindings) and `ProviderRouter` with capability
       filtering, selected provider and fallback rules from design §5.2.
-- [ ] Retry/backoff/timeout policy; never falls back on `CONTENT_BLOCKED`,
+- [x] Retry/backoff/timeout policy; never falls back on `CONTENT_BLOCKED`,
       invalid input or `AUTH_FAILED`.
-- [ ] Unit tests for every routing and fallback rule, using fake providers.
-- [ ] `scripts/verify.sh` passes.
+- [x] Unit tests for every routing and fallback rule, using fake providers.
+- [x] `scripts/verify.sh` passes.
 
 ## M4 — Local storage and security · status: `todo`
 - [ ] `:core:security`: Keystore-backed `SecretStore` and encrypted image store.
@@ -111,3 +111,12 @@ One commit per screen, each matching its mockup and with the previews required b
 - `scripts/verify.sh` runs `check` but never packages an APK (`assembleDebug`, R8 on
   release). Human decision: add `assembleDebug` (and maybe `assembleRelease`) to it;
   the agent may not edit that file. (M1 review.)
+- Robolectric tests run on SDK 35: Robolectric needs Java 21 for SDK 36+, and the
+  toolchain is JDK 17. Move the toolchain to JDK 21 to test against the target SDK. (M3.)
+- Engine: per-provider polling timing (`PollingPolicy` is global; §5.2 says "the
+  adapter's timeout"), and an overall deadline across restarts (each resume gets a fresh
+  90 s). (M3 review.)
+- Engine: record "already fell back" in `SavedJob`. Today "primary" is read from the
+  route at resume time, so if the user swaps selected and fallback between a fallback
+  and a restart, the resumed job could fall back to the provider already charged. Rare
+  and preference-driven. (M3 review.)
