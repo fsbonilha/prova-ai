@@ -14,6 +14,15 @@
       "Bash(git branch*)",
       "Bash(git restore *)",
       "Bash(git stash*)",
+      "Bash(git fetch*)",
+      "Bash(git push -u origin m*)",
+      "Bash(git push origin m*)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr view*)",
+      "Bash(gh pr list*)",
+      "Bash(gh pr checks*)",
+      "Bash(gh run list*)",
+      "Bash(gh run view*)",
       "Bash(adb *)",
       "Bash(emulator *)",
       "Edit(app/**)",
@@ -22,20 +31,56 @@
       "Edit(tryon/**)",
       "Edit(gradle/**)",
       "Edit(docs/**)",
-      "Edit(config/**)",
-      "Edit(*.gradle.kts)",
-      "Edit(gradle.properties)"
+      "Edit(*.gradle.kts)"
     ],
     "deny": [
-      "Bash(git push *)",
+      "Bash(git push)",
+      "Bash(git push origin)",
+      "Bash(git push * main)",
+      "Bash(git push * main:*)",
+      "Bash(git push *:main)",
+      "Bash(git push *:refs/heads/main)",
+      "Bash(git push *--force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git push *--all*)",
+      "Bash(git push *--mirror*)",
+      "Bash(git push *--delete*)",
+      "Bash(git push * :*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *)",
+      "Bash(gh repo *)",
       "Bash(git reset --hard*)",
       "Bash(git clean *)",
+      "Bash(git *--output*)",
       "Edit(.claude/**)",
-      "Edit(scripts/verify.sh)",
-      "Edit(CLAUDE.md)"
+      "Edit(CLAUDE.md)",
+      "Edit(scripts/**)",
+      "Edit(.github/**)",
+      "Edit(build-logic/**)",
+      "Edit(quality/**)",
+      "Edit(config/**)",
+      "Edit(settings.gradle.kts)",
+      "Edit(gradle.properties)",
+      "Edit(gradle/wrapper/**)",
+      "Edit(gradlew)",
+      "Edit(gradlew.bat)"
     ]
   },
   "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint_edited_file.sh\"",
+            "timeout": 300,
+            "statusMessage": "detekt on the edited module..."
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
