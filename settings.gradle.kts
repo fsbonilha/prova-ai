@@ -35,3 +35,6 @@ include(":feature:capture")
 include(":feature:wardrobe")
 include(":feature:tryon")
 include(":feature:settings")
+
+// Architecture and anti-tampering rules (gate; see docs/decisions/0001).
+include(":quality:rules")
