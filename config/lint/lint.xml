@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android Lint configuration shared by all modules. Warnings are errors (see build-logic). -->
+<lint>
+    <!-- "A newer version is available" checks need the network and change from day to day,
+         so they would make the build non-reproducible. Dependency upgrades are a separate,
+         deliberate task. -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+</lint>

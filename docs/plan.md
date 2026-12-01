@@ -17,14 +17,14 @@ Done by the human, not the agent.
       `docs/pixelapi-examples/`.
 - [ ] Optional: set a low spending cap on the PixelAPI key.
 
-## M1 — Project skeleton · status: `todo`
-- [ ] Gradle wrapper, version catalog, Kotlin, Compose, Hilt, minSdk 26, current stable
+## M1 — Project skeleton · status: `done`
+- [x] Gradle wrapper, version catalog, Kotlin, Compose, Hilt, minSdk 26, current stable
       AGP compatible with JDK 17.
-- [ ] Modules from design §4.2 created (empty where needed) with correct dependencies.
-- [ ] detekt and Android Lint configured; `./gradlew check` runs both.
-- [ ] `:app` launches to an empty screen on the emulator (`./gradlew installDebug` +
+- [x] Modules from design §4.2 created (empty where needed) with correct dependencies.
+- [x] detekt and Android Lint configured; `./gradlew check` runs both.
+- [x] `:app` launches to an empty screen on the emulator (`./gradlew installDebug` +
       `adb shell am start`).
-- [ ] `scripts/verify.sh` passes.
+- [x] `scripts/verify.sh` passes.
 
 ## M2 — Try-on API, fake provider, contract tests · status: `todo`
 - [ ] `:tryon:api` with the types from design §5.1 (no Android dependencies).
@@ -103,3 +103,11 @@ One commit per screen, each matching its mockup and with the previews required b
 - Top + bottom combinations (design §5.5).
 - Second provider adapter and fallback in Settings.
 - Proxy for a public launch (design §7.3, §10).
+- Move to detekt 2.x when it is stable: detekt 1.23.8 parses code with Kotlin 2.0.21,
+  so Kotlin 2.2+ syntax (context parameters, guard conditions, `$$` strings) may not be
+  analyzed correctly. Avoid that syntax until then. (Found in M1.)
+- Gradle 10 deprecation warnings from third-party plugins (detekt 1.23.8:
+  `ReportingExtension.file`, `Configuration.setVisible`). Resolved by the detekt upgrade.
+- `scripts/verify.sh` runs `check` but never packages an APK (`assembleDebug`, R8 on
+  release). Human decision: add `assembleDebug` (and maybe `assembleRelease`) to it;
+  the agent may not edit that file. (M1 review.)
