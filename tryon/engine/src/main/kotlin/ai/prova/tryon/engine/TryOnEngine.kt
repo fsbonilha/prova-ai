@@ -57,6 +57,9 @@ data class SavedJob(val providerId: ProviderId, val handle: ProviderJobHandle)
  * there is a new provider and handle) and pass it back as `resumeFrom` after a restart,
  * so the job is polled instead of submitted and paid for again.
  */
+// One cohesive state machine (submit, poll, retry, fall back); splitting it would scatter
+// the double-charge rules across classes.
+@Suppress("TooManyFunctions")
 @Singleton
 class TryOnEngine @Inject constructor(
     private val router: ProviderRouter,
@@ -64,6 +67,17 @@ class TryOnEngine @Inject constructor(
     private val config: EngineConfig,
 ) {
     private val permits = ConcurrentHashMap<ProviderId, Semaphore>()
+
+    /**
+     * Polls a job a provider already accepted, when its inputs are no longer available
+     * (e.g. the user deleted the photo meanwhile). Without inputs it can't fall back, but
+     * the job, already paid for, still finishes or is cancelled instead of being dropped.
+     */
+    suspend fun pollSaved(job: SavedJob): EngineResult {
+        val provider = registry.find(job.providerId)
+            ?: return EngineResult.Failed(TryOnError.PROVIDER_UNAVAILABLE, job.providerId)
+        return attempt(provider, request = null, onAccepted = {}, existingHandle = job.handle)
+    }
 
     suspend fun run(
         request: TryOnRequest,
@@ -118,7 +132,7 @@ class TryOnEngine @Inject constructor(
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private suspend fun attempt(
         provider: TryOnProvider,
-        request: TryOnRequest,
+        request: TryOnRequest?,
         onAccepted: suspend (SavedJob) -> Unit,
         existingHandle: ProviderJobHandle?,
     ): EngineResult = permitsFor(provider.id).withPermit {
@@ -126,7 +140,7 @@ class TryOnEngine @Inject constructor(
         // cancel it: `Failed` promises that nothing of ours is still running.
         var accepted: ProviderJobHandle? = existingHandle
         try {
-            val handle = accepted ?: when (val submitted = submit(provider, request)) {
+            val handle = accepted ?: when (val submitted = submit(provider, checkNotNull(request))) {
                 is SubmitResult.Completed ->
                     return@withPermit EngineResult.Succeeded(provider.id, submitted.result, submitted.costUnits)
                 is SubmitResult.Accepted -> submitted.handle.also {

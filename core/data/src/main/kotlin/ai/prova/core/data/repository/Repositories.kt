@@ -199,9 +199,10 @@ class TryOnJobRepository @Inject constructor(
         return rows == 1
     }
 
-    suspend fun markFailed(id: String, error: TryOnError, providerId: ProviderId?) {
+    /** Records the failure. Returns false if the job was deleted meanwhile. */
+    suspend fun markFailed(id: String, error: TryOnError, providerId: ProviderId?): Boolean {
         val status = if (error == TryOnError.CONTENT_BLOCKED) JobStatus.BLOCKED else JobStatus.FAILED
-        dao.markFailed(id, status.name, error.name, providerId?.value)
+        return dao.markFailed(id, status.name, error.name, providerId?.value) == 1
     }
 
     suspend fun readResult(job: TryOnJob): ByteArray? = job.result?.let { images.read(it) }

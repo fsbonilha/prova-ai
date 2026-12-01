@@ -100,7 +100,7 @@ abstract class TryOnJobDao {
     ): Int
 
     @Query("UPDATE tryon_job SET status = :status, error = :error, providerId = :providerId WHERE id = :id")
-    abstract suspend fun markFailed(id: String, status: String, error: String, providerId: String?)
+    abstract suspend fun markFailed(id: String, status: String, error: String, providerId: String?): Int
 
     @Query("DELETE FROM tryon_job WHERE id = :id")
     abstract suspend fun delete(id: String)

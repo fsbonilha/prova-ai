@@ -251,6 +251,40 @@ credit is spent.
 - Offline: capture, wardrobe and history work offline. A try-on started offline waits in
   the queue and runs when the network is back.
 
+**Decisions made while implementing the worker (M6):**
+- `TryOnWorker` lives in `:tryon:engine` and only maps outcomes to WorkManager results;
+  `TryOnJobRunner` does the work: skip finished jobs, build the request, run the engine
+  with the saved handle, store the encrypted result, notify. Losing contact with a
+  running job (`Interrupted`) returns `retry`, so WorkManager runs it again when the
+  network is back and the job resumes from its handle.
+- One unique work item per job (`ExistingWorkPolicy.KEEP`), network required. Not
+  expedited for now: expedited work on Android 11 and lower needs a foreground
+  notification, which isn't needed for a POC (see Later).
+- Inputs: the person photo and the garment **cutout**, decrypted, EXIF orientation
+  applied to the pixels, longest side ≤ 2048 px, transparency flattened onto white,
+  re-encoded as JPEG (which drops all EXIF) and kept under the strictest
+  `maxInputBytes` of the usable providers, at most 4 MB **per image** (a request with
+  two images can be about 8 MB; check against PixelAPI's limit in M5).
+- The handle is saved even while the worker is being stopped. Only a process death in
+  the instant between the provider accepting a job and the handle being saved can lead
+  to a second submit; the job id is sent as the request id, which avoids a second
+  charge **only if the provider supports idempotency keys** (unverified for PixelAPI).
+- A job a provider already holds is never dropped: if its inputs were deleted meanwhile
+  it is still polled (no fallback possible), and an unexpected error (e.g. storage
+  full) retries it up to 5 runs in total. A job no provider holds yet fails with
+  `UNKNOWN`. A **sync** provider's result that can't be stored is lost (there is no
+  handle to fetch it again), although it was charged.
+- Notifications are local and generic ("Your try-on is ready"), with private lock-screen
+  visibility. On Android 13+ they need the POST_NOTIFICATIONS permission, which the UI
+  asks for (M9).
+- "Delete all my data" first cancels all try-on work (a `DataWipeHook` from the
+  engine), then wipes. Cancelling is a signal: a worker already storing a result can
+  finish a moment later, but its file is unreadable once the keys are destroyed. It
+  also clears the settings (provider choices).
+- Provider keys are stored under `SecretNames.providerApiKey(id)`; a provider is "set
+  up" when its key exists (the fake provider needs none). Provider choices live in
+  `SettingsStore`.
+
 ---
 
 ## 5. Try-on Provider Layer (pluggable)

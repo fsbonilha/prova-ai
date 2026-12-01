@@ -1,6 +1,7 @@
 package ai.prova.core.data
 
 import ai.prova.core.data.model.QualityScore
+import ai.prova.core.data.testing.DataTestHarness
 import ai.prova.core.data.model.SourceType
 import ai.prova.core.security.ImageStore
 import ai.prova.core.security.LocalImage
@@ -68,6 +69,19 @@ class DeleteAllDataTest {
         assertThat(data.photos.observeAll().first()).isEmpty()
         assertThat(data.secrets.get("pixelapi")).isNull()
         assertThat(data.keys.destroyCount).isEqualTo(1)
+    }
+
+    @Test
+    fun hooksRunBeforeAnythingIsDeleted_andSettingsAreCleared() = runTest {
+        fillEverything()
+        data.settings.setSelectedProvider("pixelapi")
+        var photosWhenHookRan = -1
+        val hook = DataWipeHook { photosWhenHookRan = data.photos.observeAll().first().size }
+
+        data.deleteAllData(hooks = setOf(hook)).invoke()
+
+        assertThat(photosWhenHookRan).isEqualTo(1)
+        assertThat(data.settings.selectedProvider()).isNull()
     }
 
     @Test

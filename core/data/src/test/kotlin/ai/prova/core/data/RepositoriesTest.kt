@@ -2,6 +2,7 @@ package ai.prova.core.data
 
 import ai.prova.core.data.model.JobStatus
 import ai.prova.core.data.model.QualityScore
+import ai.prova.core.data.testing.DataTestHarness
 import ai.prova.core.data.model.SourceType
 import ai.prova.core.data.repository.IdGenerator
 import ai.prova.tryon.api.GarmentCategory
