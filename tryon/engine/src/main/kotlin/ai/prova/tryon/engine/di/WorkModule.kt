@@ -4,6 +4,8 @@ import ai.prova.core.data.DataWipeHook
 import ai.prova.tryon.engine.work.CancelTryOnsBeforeWipe
 import ai.prova.tryon.engine.work.JobRunner
 import ai.prova.tryon.engine.work.LocalTryOnNotifier
+import ai.prova.tryon.engine.work.NotificationTexts
+import ai.prova.tryon.engine.work.ResourceNotificationTexts
 import ai.prova.tryon.engine.work.TryOnJobRunner
 import ai.prova.tryon.engine.work.TryOnNotifier
 import android.content.Context
@@ -24,6 +26,9 @@ abstract class WorkModule {
 
     @Binds
     abstract fun notifier(impl: LocalTryOnNotifier): TryOnNotifier
+
+    @Binds
+    abstract fun notificationTexts(impl: ResourceNotificationTexts): NotificationTexts
 
     @Binds
     @IntoSet

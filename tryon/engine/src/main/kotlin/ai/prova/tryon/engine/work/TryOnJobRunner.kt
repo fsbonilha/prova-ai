@@ -121,7 +121,6 @@ class TryOnJobRunner @Inject constructor(
         providerJobHandle?.let { handle -> providerId?.let { SavedJob(it, handle) } }
 
     private companion object {
-        val FINISHED_STATUSES = setOf(JobStatus.SUCCEEDED, JobStatus.FAILED, JobStatus.BLOCKED)
 
         /**
          * Total runs of a job (WorkManager's attempt count, which also counts offline
@@ -130,6 +129,9 @@ class TryOnJobRunner @Inject constructor(
         const val MAX_RUN_ATTEMPTS = 5
     }
 }
+
+/** Jobs in these states never run again. */
+private val FINISHED_STATUSES = setOf(JobStatus.SUCCEEDED, JobStatus.FAILED, JobStatus.BLOCKED)
 
 /** A job's stored inputs are missing or unreadable. */
 class InvalidInputException(val error: TryOnError) : Exception(error.name)
@@ -175,7 +177,7 @@ class TryOnInputs @Inject constructor(
         }
 
     /** The strictest byte limit of the providers that could run the job. */
-    private suspend fun inputLimits(): InputLimits {
+    internal suspend fun inputLimits(): InputLimits {
         val providerMax = registry.usable().minOfOrNull { it.capabilities.maxInputBytes } ?: Long.MAX_VALUE
         return InputLimits(maxBytes = providerMax.coerceIn(InputLimits.MIN_BYTES, InputLimits.DEFAULT_MAX_BYTES))
     }

@@ -14,6 +14,12 @@ import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/** JPEG qualities tried, best first, until the image fits the byte limit. */
+private const val BEST_JPEG_QUALITY = 90
+private const val LOWEST_JPEG_QUALITY = 60
+private const val JPEG_QUALITY_STEP = 10
+private val QUALITIES = BEST_JPEG_QUALITY downTo LOWEST_JPEG_QUALITY step JPEG_QUALITY_STEP
+
 /** Size limits for images sent to a provider. */
 data class InputLimits(
     /** Longest side in pixels. */
@@ -98,7 +104,7 @@ class ImagePreparer @Inject constructor() {
             ExifInterface.ORIENTATION_ROTATE_90 -> setRotate(DEGREES_90)
             ExifInterface.ORIENTATION_TRANSVERSE -> { setRotate(-DEGREES_90); postScale(-1f, 1f) }
             ExifInterface.ORIENTATION_ROTATE_270 -> setRotate(-DEGREES_90)
-            else -> reset()
+            else -> Unit // A new Matrix is the identity.
         }
     }
 
@@ -128,6 +134,5 @@ class ImagePreparer @Inject constructor() {
         const val SHRINK_FACTOR = 0.75f
         const val DEGREES_90 = 90f
         const val DEGREES_180 = 180f
-        val QUALITIES = listOf(90, 80, 70, 60)
     }
 }

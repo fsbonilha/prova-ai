@@ -6,6 +6,7 @@ import ai.prova.core.data.model.SourceType
 import ai.prova.core.data.testing.DataTestHarness
 import ai.prova.tryon.api.CompletionMode
 import ai.prova.tryon.api.GarmentCategory
+import ai.prova.tryon.api.ProviderId
 import ai.prova.tryon.api.ProviderJobHandle
 import ai.prova.tryon.api.ProviderJobState
 import ai.prova.tryon.api.SubmitResult
@@ -36,6 +37,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Rule
@@ -355,6 +357,25 @@ class TryOnJobRunnerTest {
             workerClassName: String,
             workerParameters: WorkerParameters,
         ): ListenableWorker = TryOnWorker(appContext, workerParameters, runner)
+    }
+
+    @Test
+    fun uploadLimit_isTheStrictestUsableProvider_withinSaneBounds() = runTest {
+        fun provider(id: String, maxBytes: Long): TryOnProvider {
+            val fake = FakeTryOnProvider(id = ProviderId(id))
+            return object : TryOnProvider by fake {
+                override val capabilities = fake.capabilities.copy(maxInputBytes = maxBytes)
+            }
+        }
+        fun limitFor(vararg providers: TryOnProvider) = runBlocking {
+            val registry = ProviderRegistry(providers.toSet(), SetAvailability(providers.map { it.id }.toSet()))
+            TryOnInputs(data.photos, data.garments, registry, ImagePreparer()).inputLimits().maxBytes
+        }
+
+        assertThat(limitFor(provider("a", 900_000), provider("b", 500_000))).isEqualTo(500_000)
+        assertThat(limitFor(provider("a", 100L * 1024 * 1024))).isEqualTo(InputLimits.DEFAULT_MAX_BYTES)
+        assertThat(limitFor(provider("a", 1_000))).isEqualTo(InputLimits.MIN_BYTES)
+        assertThat(limitFor()).isEqualTo(InputLimits.DEFAULT_MAX_BYTES)
     }
 
     @Test

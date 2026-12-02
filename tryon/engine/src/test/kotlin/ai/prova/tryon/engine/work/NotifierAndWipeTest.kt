@@ -33,10 +33,11 @@ class NotifierAndWipeTest {
     fun notification_isGenericAndPrivate() {
         shadowOf(context as Application).grantPermissions(POST_NOTIFICATIONS)
 
-        LocalTryOnNotifier(context).notifyFinished("job-1", succeeded = true)
+        LocalTryOnNotifier(context, FixedTexts).notifyFinished("job-1", succeeded = true)
 
         val posted = notifications.allNotifications.single()
-        assertThat(posted.extras.getString(Notification.EXTRA_TEXT)).isEqualTo("Your try-on is ready")
+        assertThat(posted.extras.getString(Notification.EXTRA_TITLE)).isEqualTo(FixedTexts.title)
+        assertThat(posted.extras.getString(Notification.EXTRA_TEXT)).isEqualTo(FixedTexts.ready)
         assertThat(posted.visibility).isEqualTo(Notification.VISIBILITY_PRIVATE)
         assertThat(posted.smallIcon.resId).isEqualTo(R.drawable.ic_stat_tryon)
     }
@@ -46,9 +47,30 @@ class NotifierAndWipeTest {
         // Robolectric runs SDK 35, where POST_NOTIFICATIONS is a runtime permission.
         shadowOf(context as Application).denyPermissions(POST_NOTIFICATIONS)
 
-        LocalTryOnNotifier(context).notifyFinished("job-1", succeeded = false)
+        LocalTryOnNotifier(context, FixedTexts).notifyFinished("job-1", succeeded = false)
 
         assertThat(notifications.allNotifications).isEmpty()
+    }
+
+    @Test
+    fun failedJob_showsTheFailureText() {
+        shadowOf(context as Application).grantPermissions(POST_NOTIFICATIONS)
+
+        LocalTryOnNotifier(context, FixedTexts).notifyFinished("job-2", succeeded = false)
+
+        val posted = notifications.allNotifications.single()
+        assertThat(posted.extras.getString(Notification.EXTRA_TEXT)).isEqualTo(FixedTexts.failed)
+    }
+
+    /**
+     * Fixed texts: PIT runs these tests without the module's Android resources loaded. The
+     * real resource texts are tested in :app (NotificationTextsTest).
+     */
+    private object FixedTexts : NotificationTexts {
+        override val channelName = "Results"
+        override val title = "Prova AI"
+        override val ready = "Ready"
+        override val failed = "Failed"
     }
 
     @Test

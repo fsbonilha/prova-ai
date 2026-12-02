@@ -78,7 +78,9 @@ class ImagePreparerTest {
         assertThat(Color.red(corner)).isAtLeast(240)
         assertThat(Color.green(corner)).isAtLeast(240)
         assertThat(Color.blue(corner)).isAtLeast(240)
-        assertThat(Color.red(output[50, 50])).isAtLeast(200) // The garment itself stays.
+        // The garment itself stays red (not white).
+        assertThat(Color.red(output[50, 50])).isAtLeast(200)
+        assertThat(Color.blue(output[50, 50])).isAtMost(60)
     }
 
     @Test
