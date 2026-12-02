@@ -4,9 +4,11 @@ import ai.prova.core.data.model.QualityScore
 import ai.prova.core.data.model.SourceType
 import ai.prova.core.security.ImageStore
 import ai.prova.core.security.LocalImage
+import ai.prova.core.security.SecretStore
 import ai.prova.tryon.api.GarmentCategory
 import ai.prova.tryon.api.ProviderId
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -106,6 +108,25 @@ class DeleteAllDataTest {
         assertThat(data.photos.observeAll().first()).isEmpty()
         assertThat(data.jobs.observeAll().first()).isEmpty()
         assertThat(data.secrets.get("pixelapi")).isNull()
+        assertThat(data.keys.destroyCount).isEqualTo(1)
+    }
+
+    @Test
+    fun severalFailingSteps_reportTheFirst_withTheOthersAttached() = runTest {
+        fillEverything()
+        val brokenImages = object : ImageStore by data.images {
+            override suspend fun deleteAll() = throw IOException("disk error")
+        }
+        val brokenSecrets = object : SecretStore by data.secrets {
+            override suspend fun clear() = throw IOException("prefs error")
+        }
+        val deleteAll = DeleteAllData(data.database, brokenImages, brokenSecrets, data.keys, Dispatchers.Unconfined)
+
+        val error = runCatching { deleteAll() }.exceptionOrNull()
+
+        // Secrets are cleared first, so that failure is reported; the image failure is attached.
+        assertThat(error).hasMessageThat().isEqualTo("prefs error")
+        assertThat(error!!.suppressed.map { it.message }).containsExactly("disk error")
         assertThat(data.keys.destroyCount).isEqualTo(1)
     }
 

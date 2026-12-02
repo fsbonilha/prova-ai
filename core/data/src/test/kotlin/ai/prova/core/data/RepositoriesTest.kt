@@ -4,6 +4,9 @@ import ai.prova.core.data.model.JobStatus
 import ai.prova.core.data.model.QualityScore
 import ai.prova.core.data.model.SourceType
 import ai.prova.core.data.repository.IdGenerator
+import ai.prova.core.data.repository.TryOnJobRepository
+import ai.prova.core.security.ImageStore
+import ai.prova.core.security.LocalImage
 import ai.prova.tryon.api.GarmentCategory
 import ai.prova.tryon.api.ProviderId
 import ai.prova.tryon.api.ProviderJobHandle
@@ -156,6 +159,58 @@ class RepositoriesTest {
 
         assertThat(stored).isFalse()
         assertThat(imageFiles()).isEmpty()
+    }
+
+    @Test
+    fun unknownIds_readAsMissing_andDeletingThemIsHarmless() = runTest {
+        assertThat(data.photos.get("nope")).isNull()
+        assertThat(data.garments.get("nope")).isNull()
+        assertThat(data.jobs.get("nope")).isNull()
+
+        data.photos.delete("nope")
+        data.garments.delete("nope")
+        data.jobs.delete("nope")
+
+        assertThat(imageFiles()).isEmpty()
+    }
+
+    @Test
+    fun job_needsAGarment() = runTest {
+        assertThrows(IllegalArgumentException::class.java) {
+            kotlinx.coroutines.runBlocking { data.jobs.create("photo-1", emptyList()) }
+        }
+    }
+
+    @Test
+    fun readResult_isNullUntilTheJobSucceeded() = runTest {
+        val job = data.jobs.create("p", listOf("g"))
+
+        assertThat(data.jobs.readResult(job)).isNull()
+    }
+
+    @Test
+    fun jobDeletedWhileItsResultIsBeingStored_storesNothing() = runTest {
+        val job = data.jobs.create("p", listOf("g"))
+        // The user deletes the job after the existence check, while the image is written.
+        val deletesJobDuringWrite = object : ImageStore by data.images {
+            override suspend fun write(bytes: ByteArray): LocalImage =
+                data.images.write(bytes).also { data.jobs.delete(job.id) }
+        }
+        val dao = data.database.tryOnJobDao()
+        val jobs = TryOnJobRepository(dao, deletesJobDuringWrite, data.clock, IdGenerator.Random)
+
+        val stored = jobs.markSucceeded(job.id, ProviderId("fake"), photo, costUnits = null)
+
+        assertThat(stored).isFalse()
+        assertThat(imageFiles()).isEmpty()
+    }
+
+    @Test
+    fun qualityScore_acceptsZeroToOne() {
+        assertThat(QualityScore(0f).value).isEqualTo(0f)
+        assertThat(QualityScore(1f).value).isEqualTo(1f)
+        assertThrows(IllegalArgumentException::class.java) { QualityScore(-0.01f) }
+        assertThrows(IllegalArgumentException::class.java) { QualityScore(1.01f) }
     }
 
     @Test

@@ -2,6 +2,7 @@ package ai.prova.core.security
 
 import ai.prova.core.security.testing.InMemoryCryptoKeys
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
@@ -11,6 +12,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
+import java.lang.reflect.Proxy
 import java.security.GeneralSecurityException
 
 @RunWith(RobolectricTestRunner::class)
@@ -57,6 +60,27 @@ class EncryptedSecretStoreTest {
         store.clear()
         assertThat(store.get("b")).isNull()
         assertThat(prefs.all).isEmpty()
+    }
+
+    @Test
+    fun writeThatDoesNotReachTheDisk_failsLoudly() = runTest {
+        // A commit that fails must not look like success (e.g. "Delete all my data").
+        val store = EncryptedSecretStore(prefsWhoseCommitFails(), keys, Dispatchers.Unconfined)
+
+        assertThrows(IOException::class.java) { kotlinx.coroutines.runBlocking { store.put("pixelapi", "sk") } }
+        assertThrows(IOException::class.java) { kotlinx.coroutines.runBlocking { store.clear() } }
+    }
+
+    /** SharedPreferences whose editor accepts every change but fails to commit. */
+    private fun prefsWhoseCommitFails(): SharedPreferences {
+        val loader = javaClass.classLoader
+        lateinit var editor: SharedPreferences.Editor
+        editor = Proxy.newProxyInstance(loader, arrayOf(SharedPreferences.Editor::class.java)) { _, method, _ ->
+            if (method.name == "commit") false else editor
+        } as SharedPreferences.Editor
+        return Proxy.newProxyInstance(loader, arrayOf(SharedPreferences::class.java)) { _, method, _ ->
+            if (method.name == "edit") editor else error("not used: ${method.name}")
+        } as SharedPreferences
     }
 
     @Test
