@@ -42,13 +42,13 @@ Done by the human, not the agent.
 - [x] Unit tests for every routing and fallback rule, using fake providers.
 - [x] `scripts/verify.sh` passes.
 
-## M4 — Local storage and security · status: `todo`
-- [ ] `:core:security`: Keystore-backed `SecretStore` and encrypted image store.
-- [ ] `:core:data`: Room entities and DAOs for PersonPhoto, Garment, TryOnJob
+## M4 — Local storage and security · status: `done`
+- [x] `:core:security`: Keystore-backed `SecretStore` and encrypted image store.
+- [x] `:core:data`: Room entities and DAOs for PersonPhoto, Garment, TryOnJob
       (design §4.3), repositories.
-- [ ] `dataExtractionRules` exclude all app data from backup and device transfer.
-- [ ] "Delete all my data" use case wipes images, database and keys (tested).
-- [ ] `scripts/verify.sh` passes.
+- [x] `dataExtractionRules` exclude all app data from backup and device transfer.
+- [x] "Delete all my data" use case wipes images, database and keys (tested).
+- [x] `scripts/verify.sh` passes.
 
 ## M5 — PixelAPI adapter · status: `todo` · depends on M0
 - [ ] `:tryon:provider-pixelapi` implements `TryOnProvider` per the verified API in
@@ -120,3 +120,6 @@ One commit per screen, each matching its mockup and with the previews required b
   route at resume time, so if the user swaps selected and fallback between a fallback
   and a restart, the resumed job could fall back to the provider already charged. Rare
   and preference-driven. (M3 review.)
+- Storage: if the Keystore master key is lost (rare; some OEM devices after a lock-screen
+  change) while keysets remain, every decrypt fails until "Delete all my data". Detect
+  this and offer a reset with a clear message. (M4 review.)
