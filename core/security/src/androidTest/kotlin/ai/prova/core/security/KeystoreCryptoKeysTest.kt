@@ -27,7 +27,8 @@ import java.security.GeneralSecurityException
 class KeystoreCryptoKeysTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val keys = KeystoreCryptoKeys(context)
+    private fun newKeys() = KeystoreCryptoKeys(context, AndroidKeystoreMasterKey())
+    private val keys = newKeys()
     private val prefs get() = context.getSharedPreferences(KeystoreCryptoKeys.KEYSET_PREFS, Context.MODE_PRIVATE)
 
     @Before
@@ -40,7 +41,7 @@ class KeystoreCryptoKeysTest {
     fun aeadRoundTrips_andSurvivesNewInstance() {
         val ciphertext = keys.aead().encrypt("sk-test".toByteArray(), "pixelapi".toByteArray())
 
-        val again = KeystoreCryptoKeys(context).aead().decrypt(ciphertext, "pixelapi".toByteArray())
+        val again = newKeys().aead().decrypt(ciphertext, "pixelapi".toByteArray())
 
         assertThat(String(again)).isEqualTo("sk-test")
     }
@@ -56,7 +57,7 @@ class KeystoreCryptoKeysTest {
             assertThrows(GeneralSecurityException::class.java) {
                 TinkProtoKeysetFormat.parseKeyset(stored, InsecureSecretKeyAccess.get(), config)
             }
-            val master = AndroidKeystore.getAead(KeystoreCryptoKeys.MASTER_KEY_ALIAS)
+            val master = AndroidKeystore.getAead(AndroidKeystoreMasterKey.ALIAS)
             // Must not throw.
             TinkProtoKeysetFormat.parseEncryptedKeyset(stored, master, name.toByteArray(), config)
         }
@@ -74,7 +75,7 @@ class KeystoreCryptoKeysTest {
             putString(KeystoreCryptoKeys.AEAD_KEYSET, Base64.encodeToString(cleartext, Base64.NO_WRAP))
         }
 
-        assertThrows(GeneralSecurityException::class.java) { KeystoreCryptoKeys(context).aead() }
+        assertThrows(GeneralSecurityException::class.java) { newKeys().aead() }
     }
 
     @Test
@@ -83,10 +84,10 @@ class KeystoreCryptoKeysTest {
 
         keys.destroy()
 
-        assertThat(AndroidKeystore.hasKey(KeystoreCryptoKeys.MASTER_KEY_ALIAS)).isFalse()
+        assertThat(AndroidKeystore.hasKey(AndroidKeystoreMasterKey.ALIAS)).isFalse()
         assertThat(prefs.all).isEmpty()
         assertThrows(GeneralSecurityException::class.java) {
-            KeystoreCryptoKeys(context).aead().decrypt(ciphertext, ByteArray(0))
+            newKeys().aead().decrypt(ciphertext, ByteArray(0))
         }
     }
 }

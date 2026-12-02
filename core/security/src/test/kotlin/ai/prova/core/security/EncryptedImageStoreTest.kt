@@ -112,6 +112,42 @@ class EncryptedImageStoreTest {
     }
 
     @Test
+    fun deletingAMissingImage_orAnEmptyStore_isFine() = runTest {
+        store.delete(LocalImage("123e4567-e89b-12d3-a456-426614174000"))
+        store.deleteAll()
+
+        assertThat(directory.exists()).isFalse()
+    }
+
+    @Test
+    fun deleteThatCannotRemoveTheFile_failsLoudly_withoutPath() = runTest {
+        val image = store.write(photo)
+        readOnly(directory) {
+            val error = runCatching { runBlocking { store.delete(image) } }.exceptionOrNull()
+            assertThat(error).isInstanceOf(IOException::class.java)
+            assertThat(error.toString()).doesNotContain(tmp.root.path)
+        }
+    }
+
+    @Test
+    fun deleteAllThatCannotRemoveFiles_failsLoudly() = runTest {
+        store.write(photo)
+        readOnly(directory) {
+            val error = runCatching { runBlocking { store.deleteAll() } }.exceptionOrNull()
+            assertThat(error).isInstanceOf(IOException::class.java)
+        }
+    }
+
+    private suspend fun readOnly(dir: File, block: suspend () -> Unit) {
+        check(dir.setWritable(false))
+        try {
+            block()
+        } finally {
+            dir.setWritable(true)
+        }
+    }
+
+    @Test
     fun localImage_rejectsIdsThatAreNotUuids() {
         assertThrows(IllegalArgumentException::class.java) { LocalImage("../../databases/prova.db") }
         assertThat(LocalImage("123e4567-e89b-12d3-a456-426614174000").toString())

@@ -105,7 +105,7 @@ data class ProviderCapabilities(
     /** True if this provider can handle [request] in a single call. */
     fun supports(request: TryOnRequest): Boolean =
         request.garments.size <= maxGarmentsPerCall &&
-            request.garments.all { it.category in categories }
+            categories.containsAll(request.garments.mapTo(mutableSetOf()) { it.category })
 }
 
 sealed interface SubmitResult {

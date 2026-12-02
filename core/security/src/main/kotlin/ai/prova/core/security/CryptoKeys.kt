@@ -10,7 +10,6 @@ import com.google.crypto.tink.StreamingAead
 import com.google.crypto.tink.TinkProtoKeysetFormat
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.PredefinedAeadParameters
-import com.google.crypto.tink.integration.android.AndroidKeystore
 import com.google.crypto.tink.streamingaead.PredefinedStreamingAeadParameters
 import com.google.crypto.tink.streamingaead.StreamingAeadConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,7 +30,7 @@ interface CryptoKeys {
 
 /**
  * Tink keysets stored in private SharedPreferences, **always** encrypted with an AES-GCM
- * master key held in the Android Keystore (never exported).
+ * master key held in the Android Keystore (never exported), see [MasterKey].
  *
  * Keysets are managed here rather than with Tink's AndroidKeysetManager, which falls back
  * to writing and reading keysets in the clear when the Keystore misbehaves. Here any
@@ -41,6 +40,7 @@ interface CryptoKeys {
 @Singleton
 class KeystoreCryptoKeys @Inject constructor(
     @param:ApplicationContext private val context: Context,
+    private val masterKey: MasterKey,
 ) : CryptoKeys {
 
     private val lock = Any()
@@ -63,12 +63,12 @@ class KeystoreCryptoKeys @Inject constructor(
         aead = null
         streamingAead = null
         context.deleteSharedPreferences(KEYSET_PREFS)
-        if (AndroidKeystore.hasKey(MASTER_KEY_ALIAS)) AndroidKeystore.deleteKey(MASTER_KEY_ALIAS)
+        masterKey.delete()
     }
 
     private fun keyset(name: String, parameters: Parameters): KeysetHandle {
         TinkConfig.register()
-        val master = masterKey()
+        val master = masterKey.aead()
         val prefs = context.getSharedPreferences(KEYSET_PREFS, Context.MODE_PRIVATE)
         // The keyset name is the associated data, so the two keysets can't be swapped.
         val associatedData = name.toByteArray()
@@ -93,31 +93,19 @@ class KeystoreCryptoKeys @Inject constructor(
         return handle
     }
 
-    private fun masterKey(): Aead {
-        if (!AndroidKeystore.hasKey(MASTER_KEY_ALIAS)) AndroidKeystore.generateNewAes256GcmKey(MASTER_KEY_ALIAS)
-        return AndroidKeystore.getAead(MASTER_KEY_ALIAS)
-    }
-
     internal companion object {
-        const val MASTER_KEY_ALIAS = "prova_master_key"
         const val KEYSET_PREFS = "prova_keysets"
         const val AEAD_KEYSET = "aead_keyset"
         const val STREAMING_KEYSET = "streaming_aead_keyset"
     }
 }
 
-/** Registers the Tink primitives the app uses (idempotent). */
+/** Registers the Tink primitives the app uses, once. */
 object TinkConfig {
-    @Volatile private var registered = false
-
-    fun register() {
-        if (registered) return
-        synchronized(this) {
-            if (!registered) {
-                AeadConfig.register()
-                StreamingAeadConfig.register()
-                registered = true
-            }
-        }
+    private val registration by lazy {
+        AeadConfig.register()
+        StreamingAeadConfig.register()
     }
+
+    fun register() = registration
 }

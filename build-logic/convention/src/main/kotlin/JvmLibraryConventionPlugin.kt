@@ -5,9 +5,11 @@ import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.kotlin.dsl.configure
 import prova.buildlogic.addUnitTestDependencies
+import prova.buildlogic.configureCoverage
 import prova.buildlogic.configureDetekt
 import prova.buildlogic.configureKotlinCompiler
 import prova.buildlogic.configureLint
+import prova.buildlogic.configureMutationTesting
 import prova.buildlogic.libs
 import prova.buildlogic.pluginId
 
@@ -25,6 +27,8 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
             configureKotlinCompiler()
             addUnitTestDependencies()
             configureDetekt()
+            configureCoverage(verifyTask = "koverVerify")
+            configureMutationTesting()
         }
     }
 }

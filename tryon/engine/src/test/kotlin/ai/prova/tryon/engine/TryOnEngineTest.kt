@@ -10,6 +10,7 @@ import ai.prova.tryon.api.ProviderJobHandle
 import ai.prova.tryon.api.ProviderJobState
 import ai.prova.tryon.api.SubmitResult
 import ai.prova.tryon.api.TryOnError
+import ai.prova.tryon.api.TryOnException
 import ai.prova.tryon.api.TryOnProvider
 import ai.prova.tryon.api.TryOnRequest
 import ai.prova.tryon.provider.fake.FakeBackend
@@ -18,16 +19,21 @@ import ai.prova.tryon.provider.fake.FakeTryOnProvider
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.Test
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 
 @Suppress("TooManyFunctions") // One test per rule.
@@ -337,6 +343,90 @@ class TryOnEngineTest {
 
         assertThat(error).isInstanceOf(TimeoutCancellationException::class.java)
         assertThat(fallback.submits).isEqualTo(0)
+    }
+
+    @Test
+    fun callersOwnTimeout_withoutFallback_propagatesInsteadOfBecomingAResult() = runTest {
+        val h = harness(fake(PIXELAPI, FakeBehavior.Succeed(pendingPolls = 1_000)))
+
+        // A caller's timeout must not turn into Failed(TIMEOUT): the worker would record the
+        // job as failed while it is only being stopped.
+        val error = runCatching { withTimeout(5_000) { h.run() } }.exceptionOrNull()
+
+        assertThat(error).isInstanceOf(TimeoutCancellationException::class.java)
+    }
+
+    @Test
+    fun callerCancelledWhilePrimaryFails_neverStartsTheFallback() = runTest {
+        // The primary fails with a fallback error just as the run is cancelled.
+        val primary = ScriptedProvider(PIXELAPI) {
+            currentCoroutineContext().cancel()
+            throw TryOnException(TryOnError.TIMEOUT)
+        }
+        val fallback = fake(SECOND)
+        val h = harness(primary, fallback)
+
+        val run = launch { h.run() }
+        run.join()
+
+        assertThat(run.isCancelled).isTrue()
+        assertThat(fallback.submits).isEqualTo(0)
+    }
+
+    @Test
+    fun callerStoppingTheRun_neverCancelsThePaidProviderJob() = runTest {
+        val primary = fake(PIXELAPI, FakeBehavior.Succeed(pendingPolls = 1_000))
+        val h = harness(primary)
+
+        // e.g. WorkManager stops the worker mid-poll: the job must keep running at the
+        // provider so the next run can resume it from the saved handle.
+        runCatching { withTimeout(5_000) { h.run() } }
+
+        assertThat(h.saved).isNotEmpty()
+        assertThat(primary.cancels).isEqualTo(0)
+    }
+
+    @Test
+    fun runCancelledWhileCancellingATimedOutJob_endsCancelled_notFailed() = runTest {
+        lateinit var run: Job
+        var outcome: Result<EngineResult>? = null
+        val slow = object : TryOnProvider by fake(PIXELAPI, FakeBehavior.Succeed(pendingPolls = 1_000)) {
+            override suspend fun cancel(handle: ProviderJobHandle) {
+                run.cancel() // The worker is stopped while we cancel at the polling deadline.
+                delay(1)
+            }
+        }
+        val h = harness(slow)
+
+        run = launch { outcome = runCatching { h.run() } }
+        run.join()
+
+        // A Failed result here would make the worker record the job as failed.
+        assertThat(outcome!!.exceptionOrNull()).isInstanceOf(CancellationException::class.java)
+    }
+
+    @Test
+    fun cancelLeakingItsOwnTimeout_stillEndsAsTimeout() = runTest {
+        val slow = object : TryOnProvider by fake(PIXELAPI, FakeBehavior.Succeed(pendingPolls = 1_000)) {
+            override suspend fun cancel(handle: ProviderJobHandle) {
+                withTimeout(1) { delay(10) } // An adapter whose cancel times out on its own.
+            }
+        }
+
+        assertThat(harness(slow).run()).isEqualTo(EngineResult.Failed(TryOnError.TIMEOUT, PIXELAPI))
+    }
+
+    @Test
+    fun results_exposeProviderAndCost() = runTest {
+        val succeeded = harness(fake(PIXELAPI, FakeBehavior.Succeed(costUnits = 2.5))).run() as EngineResult.Succeeded
+        val failed = harness(fake(SECOND, FakeBehavior.FailOnSubmit(TryOnError.AUTH_FAILED))).run()
+            as EngineResult.Failed
+
+        // The worker stores these in the job row (credits used per job, design §8).
+        assertThat(succeeded.providerId).isEqualTo(PIXELAPI)
+        assertThat(succeeded.costUnits).isEqualTo(2.5)
+        assertThat(failed.providerId).isEqualTo(SECOND)
+        assertThat(failed.error).isEqualTo(TryOnError.AUTH_FAILED)
     }
 
     @Test
