@@ -1,5 +1,8 @@
-package ai.prova.core.data
+package ai.prova.core.data.testing
 
+import ai.prova.core.data.DataWipeHook
+import ai.prova.core.data.DeleteAllData
+import ai.prova.core.data.SettingsStore
 import ai.prova.core.data.db.ProvaDatabase
 import ai.prova.core.data.repository.GarmentRepository
 import ai.prova.core.data.repository.IdGenerator
@@ -19,7 +22,10 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Real Room (in memory), real encryption (in-memory keys), files in a temp dir. */
+/**
+ * Real storage for Robolectric tests: Room in memory, real encryption with in-memory
+ * keys, image files in [imagesDir]. Shared with other modules' tests (test fixtures).
+ */
 class DataTestHarness(
     imagesDir: File,
     ids: IdGenerator = sequentialIds(),
@@ -33,17 +39,17 @@ class DataTestHarness(
         .allowMainThreadQueries()
         .build()
     val images: ImageStore = EncryptedImageStore(imagesDir, keys, io)
-    val secrets = EncryptedSecretStore(
-        context.getSharedPreferences("test_secrets", Context.MODE_PRIVATE),
-        keys,
-        io,
-    )
+    val secrets = EncryptedSecretStore(context.getSharedPreferences("test_secrets", Context.MODE_PRIVATE), keys, io)
+    val settings = SettingsStore(context.getSharedPreferences("test_settings", Context.MODE_PRIVATE), io)
 
     val photos = PersonPhotoRepository(database.personPhotoDao(), images, clock, ids)
     val garments = GarmentRepository(database.garmentDao(), images, clock, ids)
     val jobs = TryOnJobRepository(database.tryOnJobDao(), images, clock, ids)
 
-    fun deleteAllData(imageStore: ImageStore = images) = DeleteAllData(database, imageStore, secrets, keys, io)
+    fun deleteAllData(
+        imageStore: ImageStore = images,
+        hooks: Set<DataWipeHook> = emptySet(),
+    ) = DeleteAllData(database, imageStore, secrets, settings, keys, hooks)
 
     fun close() = database.close()
 

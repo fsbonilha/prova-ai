@@ -1,6 +1,7 @@
 package ai.prova.core.data
 
 import ai.prova.core.data.model.QualityScore
+import ai.prova.core.data.testing.DataTestHarness
 import ai.prova.core.data.model.SourceType
 import ai.prova.core.security.ImageStore
 import ai.prova.core.security.LocalImage
@@ -8,7 +9,6 @@ import ai.prova.core.security.SecretStore
 import ai.prova.tryon.api.GarmentCategory
 import ai.prova.tryon.api.ProviderId
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -73,6 +73,19 @@ class DeleteAllDataTest {
     }
 
     @Test
+    fun hooksRunBeforeAnythingIsDeleted_andSettingsAreCleared() = runTest {
+        fillEverything()
+        data.settings.setSelectedProvider("pixelapi")
+        var photosWhenHookRan = -1
+        val hook = DataWipeHook { photosWhenHookRan = data.photos.observeAll().first().size }
+
+        data.deleteAllData(hooks = setOf(hook)).invoke()
+
+        assertThat(photosWhenHookRan).isEqualTo(1)
+        assertThat(data.settings.selectedProvider()).isNull()
+    }
+
+    @Test
     fun keysAreDestroyedLast() = runTest {
         fillEverything()
         var keysDestroyedBeforeImages: Boolean? = null
@@ -120,7 +133,7 @@ class DeleteAllDataTest {
         val brokenSecrets = object : SecretStore by data.secrets {
             override suspend fun clear() = throw IOException("prefs error")
         }
-        val deleteAll = DeleteAllData(data.database, brokenImages, brokenSecrets, data.keys, Dispatchers.Unconfined)
+        val deleteAll = DeleteAllData(data.database, brokenImages, brokenSecrets, data.settings, data.keys, emptySet())
 
         val error = runCatching { deleteAll() }.exceptionOrNull()
 

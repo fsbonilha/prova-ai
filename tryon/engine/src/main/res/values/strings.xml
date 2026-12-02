@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tryon_notification_channel">Try-on results</string>
+    <string name="tryon_notification_title">Prova AI</string>
+    <string name="tryon_notification_ready">Your try-on is ready</string>
+    <string name="tryon_notification_failed">Your try-on could not be finished</string>
+</resources>

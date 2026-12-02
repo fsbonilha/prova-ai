@@ -8,6 +8,8 @@ plugins {
 
 android {
     namespace = "ai.prova.app"
+    // Robolectric (wiring tests) needs the merged manifest and resources.
+    testOptions.unitTests.isIncludeAndroidResources = true
 
     defaultConfig {
         applicationId = "ai.prova.app"
@@ -45,4 +47,11 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+
+    testImplementation(testFixtures(project(":core:data")))
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

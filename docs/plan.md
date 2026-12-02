@@ -59,13 +59,13 @@ Done by the human, not the agent.
       (skipped otherwise, never run by the agent).
 - [ ] `scripts/verify.sh` passes.
 
-## M6 — Background try-on job · status: `todo`
-- [ ] `TryOnWorker` (WorkManager): submit → save handle → poll → download → encrypt →
+## M6 — Background try-on job · status: `done`
+- [x] `TryOnWorker` (WorkManager): submit → save handle → poll → download → encrypt →
       store → local notification (design §4.6, §5.5).
-- [ ] Resumes polling from the saved handle after a restart; never submits twice
+- [x] Resumes polling from the saved handle after a restart; never submits twice
       (tested with WorkManager test utilities and the fake provider).
-- [ ] EXIF stripping and resizing before upload (tested).
-- [ ] `scripts/verify.sh` passes.
+- [x] EXIF stripping and resizing before upload (tested).
+- [x] `scripts/verify.sh` passes.
 
 ## M7 — UI mockups **[human checkpoint]** · status: `todo`
 - [ ] Mockups for onboarding (with API key entry), capture, wardrobe, try-on progress,
@@ -123,3 +123,18 @@ One commit per screen, each matching its mockup and with the previews required b
 - Storage: if the Keystore master key is lost (rare; some OEM devices after a lock-screen
   change) while keysets remain, every decrypt fails until "Delete all my data". Detect
   this and offer a reset with a clear message. (M4 review.)
+- Worker: on-device input/output safety checks and the AI-generated marker (design
+  §5.5 steps 2 and 5, §7.4) need the `:core:ml` classifiers; not built yet, so the
+  worker does not run them. Must exist before testers outside the team. (M6.)
+- Worker: expedited work ("expedited where allowed", §4.6) with a foreground
+  notification for Android 11 and lower. (M6.)
+- Worker: input limits per provider (today the strictest `maxInputBytes` of the usable
+  providers and a fixed 2048 px long side). (M6.)
+- M5: check whether PixelAPI honours an idempotency key. If not, a process death right
+  after PixelAPI accepts a job (before its handle is saved) can lead to a second charge.
+  (M6 review.)
+- Worker: a job that keeps coming back `Interrupted` (offline while polling) retries
+  without limit (WorkManager backoff up to 5 h). Add a cap together with the
+  cross-restart deadline above. (M6 review.)
+- `KeyedProviderAvailability` (in `:app`) hard-codes the fake provider as keyless; a
+  `requiresApiKey` capability would be cleaner. (M6 review.)

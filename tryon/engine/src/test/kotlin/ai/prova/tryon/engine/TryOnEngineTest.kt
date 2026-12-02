@@ -417,6 +417,28 @@ class TryOnEngineTest {
     }
 
     @Test
+    fun pollSaved_providerNoLongerInBuild_isUnavailable() = runTest {
+        val h = harness(fake(SECOND))
+        val gone = ProviderId("removed")
+
+        val outcome = h.engine.pollSaved(SavedJob(gone, ProviderJobHandle("x")))
+
+        assertThat(outcome).isEqualTo(EngineResult.Failed(TryOnError.PROVIDER_UNAVAILABLE, gone))
+    }
+
+    @Test
+    fun pollSaved_pollsWithoutSubmitting() = runTest {
+        val backend = FakeBackend(FakeBehavior.Succeed(pendingPolls = 1))
+        val handle = submitDirectly(backend, PIXELAPI)
+        val provider = fake(PIXELAPI, backend = backend)
+
+        val outcome = harness(provider).engine.pollSaved(SavedJob(PIXELAPI, handle))
+
+        assertThat(outcome).isEqualTo(EngineResult.Succeeded(PIXELAPI, result, 1.0))
+        assertThat(provider.submits).isEqualTo(0)
+    }
+
+    @Test
     fun results_exposeProviderAndCost() = runTest {
         val succeeded = harness(fake(PIXELAPI, FakeBehavior.Succeed(costUnits = 2.5))).run() as EngineResult.Succeeded
         val failed = harness(fake(SECOND, FakeBehavior.FailOnSubmit(TryOnError.AUTH_FAILED))).run()
